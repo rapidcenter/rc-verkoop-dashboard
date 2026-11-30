@@ -5595,13 +5595,13 @@ function msRender(){
       h += '<div class="ms-card" style="top:604px;height:240px;--ac:#FACC15;background:#00405F;box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.55)"><div class="ms-lbl" style="color:#FDE68A">All Time High</div>'+
            '<div class="ms-big" style="font-size:64px;color:#FACC15">gehaald!</div>'+
            '<div style="position:relative;height:16px;border-radius:8px;background:#FACC15;margin-top:14px"></div>'+
-           '<div class="ms-sub" style="font-size:21px;margin-top:10px">'+msK1(M.total-M.ath.val)+' boven de vorige ('+M.ath.label+' · '+msK0(M.ath.val)+')</div></div>';
+           '<div class="ms-sub" style="font-size:21px;margin-top:10px">'+fmtEur(M.total-M.ath.val)+' boven de vorige ('+M.ath.label+' · '+fmtEur(M.ath.val)+')</div></div>';
     } else {
       const zicht = (st === 'zicht');
-      h += '<div class="ms-card" style="top:604px;height:240px;--ac:'+(zicht?'#FACC15':'#8FA3B8')+';'+(zicht?'background:#00405F;box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.55)':'')+'"><div class="ms-lbl" style="color:'+(zicht?'#FDE68A':'#8FA3B8')+'">All Time High · '+M.ath.label+' · '+msK0(M.ath.val)+'</div>'+
-           '<div class="ms-big" style="font-size:72px;color:'+(zicht?'#FACC15':'#C7D3E0')+'">nog '+msK0(M.ath.val-M.total)+'</div>'+
+      h += '<div class="ms-card" style="top:604px;height:240px;--ac:'+(zicht?'#FACC15':'#8FA3B8')+';'+(zicht?'background:#00405F;box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.55)':'')+'"><div class="ms-lbl" style="color:'+(zicht?'#FDE68A':'#8FA3B8')+'">All Time High · '+M.ath.label+' · '+fmtEur(M.ath.val)+'</div>'+
+           '<div class="ms-big" style="font-size:72px;color:'+(zicht?'#FACC15':'#C7D3E0')+'">nog '+fmtEur(M.ath.val-M.total)+'</div>'+
            '<div style="position:relative;height:16px;border-radius:8px;background:rgba(255,255,255,.12);margin-top:14px"><div style="position:absolute;left:0;top:0;bottom:0;width:'+prog.toFixed(1)+'%;border-radius:8px;background:'+(zicht?'#FACC15':'#8FA3B8')+'"></div></div>'+
-           '<div class="ms-sub" style="font-size:21px;margin-top:10px">'+(M.remaining>0 ? 'Nodig '+msK1(M.ath.need)+' per werkdag · nu '+msK1(M.avg)+'<br>'+M.remaining+(M.remaining===1?' werkdag':' werkdagen')+' te gaan' : 'maand voorbij')+'</div></div>';
+           '<div class="ms-sub" style="font-size:21px;margin-top:10px">'+(M.remaining>0 ? 'Nodig '+fmtEur(M.ath.need)+' per werkdag · nu '+fmtEur(M.avg)+'<br>'+M.remaining+(M.remaining===1?' werkdag':' werkdagen')+' te gaan' : 'maand voorbij')+'</div></div>';
     }
   } else {
     h += '<div class="ms-card" style="top:604px;height:240px;--ac:#FACC15"><div class="ms-lbl">Verwachting einde maand</div><div class="ms-big" style="font-size:72px;color:#FACC15">'+msK0(projEnd*K)+'</div><div class="ms-sub">op het huidige tempo</div></div>';
