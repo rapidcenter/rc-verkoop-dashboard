@@ -5762,6 +5762,8 @@ function msCloseScreen(){
   msOpen = false; msFsEntered = false; ms.style.display = 'none';
   if(msLiveTimer){ clearInterval(msLiveTimer); msLiveTimer = null; }
   try{ if((document.fullscreenElement || document.webkitFullscreenElement) === ms){ const ex = document.exitFullscreen || document.webkitExitFullscreen; if(ex) ex.call(document); } }catch(e){}
+  // na de automatische wissel signalen -> omzet ligt het (verborgen) signalenscherm nog onder in de schermvullend-stapel: ook dat verlaten
+  setTimeout(function(){ try{ const f = document.fullscreenElement || document.webkitFullscreenElement; if(f && f.id === 'sigScreen' && !ssOpen){ const ex = document.exitFullscreen || document.webkitExitFullscreen; if(ex) ex.call(document); } }catch(e){} }, 150);
 }
 function msAfterRender(){
   try{ RCSignals.start(); }catch(e){ console.warn('signalen', e); }
@@ -5774,12 +5776,46 @@ function msAfterRender(){
 // bij het openen niet, dan vult het maandscherm het venster en gaat het bij de eerste klik of toets alsnog schermvullend.
 let msAutoDone = false;
 function msAutoStart(){
-  if(msAutoDone || msOpen) return;
+  if(msAutoDone || msOpen || ssOpen) return;
   try{ if(localStorage.getItem('rc_start_ms') === '0'){ msAutoDone = true; return; } }catch(e){}
   if(DATA.view_closed || !hasData() || !msBuild()) return;
   msAutoDone = true;
+  // Opstartvolgorde: eerst het signalenscherm; na SS_SWAP_MIN minuten (de pauze) schakelt het over naar het omzetscherm.
+  ssOpenScreen();
+  ssArmFullscreen();
+  setTimeout(ssSwapToMonth, SS_SWAP_MIN*60*1000);
+}
+const SS_SWAP_MIN = 60;
+// Van het signalenscherm naar het maandscherm, zonder dat schermvullend eerst verdwijnt. Lukt het schermvullend wisselen niet
+// (browser wil daarvoor een klik), dan vult het maandscherm het venster en gaat het bij de eerste klik of toets schermvullend.
+function ssSwapToMonth(){
+  if(!ssOpen || msOpen) return;   // alleen als het signalenscherm nog openstaat
+  const ss = document.getElementById('sigScreen'), ms = document.getElementById('monthScreen');
+  ssOpen = false; ssFsEntered = false; if(ss) ss.style.display = 'none';
+  if(ssLiveTimer){ clearInterval(ssLiveTimer); ssLiveTimer = null; }
+  try{ RCSignals.draw(); }catch(e){}
   msOpenScreen();
-  msArmFullscreen();
+  setTimeout(function(){
+    const fe = document.fullscreenElement || document.webkitFullscreenElement;
+    if(msOpen && fe !== ms){
+      try{ if(fe){ const ex = document.exitFullscreen || document.webkitExitFullscreen; if(ex) ex.call(document); } }catch(e){}
+      msArmFullscreen();
+    }
+  }, 800);
+}
+function ssArmFullscreen(){
+  const el = document.getElementById('sigScreen'); if(!el) return;
+  const done = function(){ el.removeEventListener('pointerdown', h, true); el.removeEventListener('keydown', h, true); document.removeEventListener('keydown', h, true); };
+  const h = function(e){
+    if(!ssOpen){ done(); return; }
+    if(e.type === 'keydown' && e.key === 'Escape') return;
+    if(e.target && e.target.closest && e.target.closest('#ssClose')) return;
+    if(!(document.fullscreenElement || document.webkitFullscreenElement)){
+      try{ const req = el.requestFullscreen || el.webkitRequestFullscreen; if(req){ const pr = req.call(el); if(pr && pr.catch) pr.catch(function(){}); } }catch(x){}
+    }
+    done();
+  };
+  el.addEventListener('pointerdown', h, true); document.addEventListener('keydown', h, true);
 }
 function msArmFullscreen(){
   const ms = document.getElementById('monthScreen'); if(!ms) return;
