@@ -440,6 +440,31 @@
   .ms-snd:hover{background:rgba(255,255,255,.14);color:#fff}
   .ms-snd.is-on{border-color:#22C55E;background:rgba(34,197,94,.16);color:#4ADE80}
   .ms-snd.is-locked{border-color:#F97316;background:rgba(249,115,22,.16);color:#FDBA74;animation:rcPulse 2s infinite}
+  .ms-sig{position:absolute;left:40px;top:860px;width:1278px;height:180px;box-sizing:border-box;border-radius:14px;background:#003A5F;border:1px solid rgba(255,255,255,.09);padding:7px 18px 4px 24px;overflow:hidden;--ac:#EF4444}
+  .ms-sig::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--sg,#EF4444)}
+  .ms-sig .sh{display:flex;align-items:center;gap:18px;height:22px;font-size:15px;font-weight:700;letter-spacing:.14em;color:#8FA3B8;text-transform:uppercase}
+  .ms-sig .sh .cnt{display:inline-flex;align-items:center;gap:7px;letter-spacing:.04em;color:#C7D3E0;font-size:18px}
+  .ms-sig .sh .more{margin-left:auto;letter-spacing:.04em;text-transform:none;color:#9FB3C8;font-size:18px;font-weight:600}
+  .ms-sig i.d{display:inline-block;width:13px;height:13px;border-radius:50%;flex:none}
+  .ms-sg{display:block;height:45px;margin:1px -10px 0;padding:2px 10px 0;border-radius:8px;color:#E6EDF5;overflow:hidden}
+  .ms-sg .l1{display:flex;align-items:center;gap:12px;height:24px;font-size:20px;white-space:nowrap}
+  .ms-sg .l2{display:flex;align-items:center;gap:10px;height:18px;margin-left:25px;font-size:16px;white-space:nowrap;color:#9FB3C8;overflow:hidden}
+  .ms-sg .rc{flex:none;font-size:12px;font-weight:800;letter-spacing:.09em;padding:2px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.32);color:#C7D3E0}
+  .ms-sg b{font-weight:800;color:#fff}
+  .ms-sg .ad{color:#FDBA74;font-weight:600;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ms-sg .ct{flex:none;color:#C7D3E0}
+  .ms-sg .ag{margin-left:auto;flex:none;font-size:16px;color:#8FA3B8}
+  @keyframes sgBlink{0%,100%{background:rgba(250,204,21,.10);box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.40)}50%{background:rgba(250,204,21,.24);box-shadow:inset 0 0 0 2px rgba(250,204,21,.95)}}
+  .ms-sg.is-new{animation:sgBlink 1.6s ease-in-out infinite}
+  .ms-sg .wt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ms-sg .wy{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .ms-sg .ad{flex:1 1 auto}
+  .ms-sg .l2.calm{font-size:17px;height:20px;line-height:20px;color:#C7D3E0;margin-left:0}
+  .ms-sg .sub{color:#8FA3B8;font-weight:700;font-size:18px;letter-spacing:.08em}
+  .ms-sig .sh .pg{letter-spacing:.04em;text-transform:none;color:#C7D3E0;font-size:17px;font-weight:600}
+  .ms-sig .sh .more.warn{color:#FBBF24}
+  .ms-sig.is-stale .ms-sg{opacity:.45}
+  .ms-sg .nw{flex:none;background:#FACC15;color:#3B2F00;font-weight:800;font-size:13px;letter-spacing:.06em;padding:2px 9px;border-radius:999px}
   .ms-live{z-index:5;display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 22px;border-radius:10px;border:1px solid #22C55E;background:rgba(34,197,94,.16);color:#4ADE80;font-weight:700;font-size:21px;letter-spacing:.08em}
   .ms-live i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#22C55E}
   .ms-live.is-warn{border-color:#F97316;background:rgba(249,115,22,.16);color:#FDBA74}.ms-live.is-warn i{background:#F97316}
@@ -5495,7 +5520,7 @@ function msRender(){
   // ----- paneel 1
   const rawMax = Math.max(athK, targetK, projEnd, totalK, lyK)*1.12;
   const step = rawMax <= 150 ? 25 : (rawMax <= 300 ? 50 : (rawMax <= 700 ? 100 : 200));
-  const VMAX = Math.ceil(rawMax/step)*step, TOP=176, BOT=506, y1 = function(v){ return BOT - v*(BOT-TOP)/VMAX; };
+  const VMAX = Math.ceil(rawMax/step)*step, TOP=176, BOT=440, y1 = function(v){ return BOT - v*(BOT-TOP)/VMAX; };
   el('text',{x:40,y:150,fill:MUTE,'font-size':20,'font-weight':700,'letter-spacing':'.12em'}, M.abc ? 'OPBOUW VAN DE MAAND · € OPGETELD, TOTAAL EN PER A-, B- EN C-ACCOUNT' : 'OPBOUW VAN DE MAAND · € OPGETELD · A/B/C-INDELING VRAAGT MINIMAAL 4 MAANDEN HISTORIE (NU MINDER GELADEN)');
   for(let v=0; v<=VMAX; v+=step){ el('line',{x1:X0,x2:X1,y1:y1(v),y2:y1(v),stroke:GRID,'stroke-width':1}); el('text',{x:X0-12,y:y1(v)+6,'text-anchor':'end',fill:MUTE,'font-size':18}, v?('€'+v+'K'):'€0'); }
   for(let i=0; i<M.n-1; i++){ if(slots[i].iso !== slots[i+1].iso){ const x = X0+(i+1)*SW; el('line',{x1:x,x2:x,y1:TOP,y2:BOT,stroke:GRID,'stroke-width':1}); } }
@@ -5534,22 +5559,22 @@ function msRender(){
   const needK = M.ath && M.ath.state==='zicht' ? M.ath.need/K : 0;
   const maxDay = Math.max.apply(null, slots.map(function(s,i){ return i<=now ? (s.A+s.B+s.C)/K : 0; }).concat([needK, 1]))*1.2;
   const dstep = maxDay <= 12 ? 5 : (maxDay <= 30 ? 10 : (maxDay <= 60 ? 20 : 50)), DMAX = Math.ceil(maxDay/dstep)*dstep;
-  const BB=952, B0=668, y2 = function(v){ return BB - v*(BB-B0)/DMAX; };
-  el('text',{x:40,y:548,fill:MUTE,'font-size':20,'font-weight':700,'letter-spacing':'.12em'},'WEKEN EN DAGEN · omzet per werkdag in €K');
+  const BB=738, B0=604, y2 = function(v){ return BB - v*(BB-B0)/DMAX; };
+  el('text',{x:40,y:482,fill:MUTE,'font-size':20,'font-weight':700,'letter-spacing':'.12em'},'WEKEN EN DAGEN · omzet per werkdag in €K');
   // weekkoppen
   let wi = 0;
   for(let i=0; i<M.n; ){
     let j = i; while(j+1 < M.n && slots[j+1].iso === slots[i].iso) j++;
     const xa = X0+i*SW+3, xb = X0+(j+1)*SW-3, cur = (now >= i && now <= j), single = (j === i);
     let wsum = 0; for(let q=i; q<=j; q++) if(q<=now) wsum += (slots[q].A+slots[q].B+slots[q].C)/K;
-    el('rect',{x:xa,y:566,width:xb-xa,height:70,rx:10,fill:cur?'rgba(250,204,21,.10)':'rgba(255,255,255,.06)',stroke:cur?GOLD:'none','stroke-width':cur?1.5:0});
-    el('text',{x:(xa+xb)/2,y:590,'text-anchor':'middle',fill:MUTE,'font-size':single?15:19,'font-weight':700,'letter-spacing':'.1em'}, (single?'WK ':'WEEK ')+slots[i].iso);
-    el('text',{x:(xa+xb)/2,y:624,'text-anchor':'middle',fill:cur?GOLD:INK,'font-size':single?19:30,'font-weight':800}, (i>now) ? '–' : (single ? msK0(wsum*K) : msK1(wsum*K)));
+    el('rect',{x:xa,y:500,width:xb-xa,height:70,rx:10,fill:cur?'rgba(250,204,21,.10)':'rgba(255,255,255,.06)',stroke:cur?GOLD:'none','stroke-width':cur?1.5:0});
+    el('text',{x:(xa+xb)/2,y:524,'text-anchor':'middle',fill:MUTE,'font-size':single?15:19,'font-weight':700,'letter-spacing':'.1em'}, (single?'WK ':'WEEK ')+slots[i].iso);
+    el('text',{x:(xa+xb)/2,y:558,'text-anchor':'middle',fill:cur?GOLD:INK,'font-size':single?19:30,'font-weight':800}, (i>now) ? '–' : (single ? msK0(wsum*K) : msK1(wsum*K)));
     i = j+1; wi++;
   }
   for(let v=0; v<=DMAX; v+=DMAX/2 >= 1 ? DMAX/2 : DMAX){ el('line',{x1:X0,x2:X1,y1:y2(v),y2:y2(v),stroke:GRID,'stroke-width':1}); el('text',{x:X0-12,y:y2(v)+6,'text-anchor':'end',fill:MUTE,'font-size':18}, v?('€'+v+'K'):'€0'); }
-  for(let i=0; i<M.n-1; i++){ if(slots[i].iso !== slots[i+1].iso){ const x = X0+(i+1)*SW; el('line',{x1:x,x2:x,y1:648,y2:BB+6,stroke:GRID,'stroke-width':1}); } }
-  el('rect',{x:X0+now*SW+2,y:648,width:SW-4,height:BB-648+60,rx:8,fill:'rgba(255,255,255,.07)'});
+  for(let i=0; i<M.n-1; i++){ if(slots[i].iso !== slots[i+1].iso){ const x = X0+(i+1)*SW; el('line',{x1:x,x2:x,y1:584,y2:BB+6,stroke:GRID,'stroke-width':1}); } }
+  el('rect',{x:X0+now*SW+2,y:584,width:SW-4,height:BB-584+60,rx:8,fill:'rgba(255,255,255,.07)'});
   const BW = Math.min(34, SW*0.62), GAP = 2, lfs = SW >= 52 ? 22 : 20;
   slots.forEach(function(sl, i){
     const x = cx(i)-BW/2, tot = (sl.A+sl.B+sl.C)/K;
@@ -5573,7 +5598,7 @@ function msRender(){
   el('text',{x:cx(now),y:BB+54,'text-anchor':'middle',fill:'#59BBE4','font-size':17,'font-weight':800,'letter-spacing':'.08em'}, isToday ? 'VANDAAG' : 'LAATSTE DAG');
   el('line',{x1:X0,x2:X1,y1:BB,y2:BB,stroke:'rgba(143,163,184,.5)','stroke-width':1.5});
   let lxp = X0;
-  const lg = function(col, txt, w, dash){ el('rect',{x:lxp,y:1022,width:16,height:16,rx:3,fill:dash?'rgba(250,204,21,.10)':col,stroke:dash?GOLD:'none','stroke-width':2,'stroke-dasharray':dash?'4 3':'0'}); el('text',{x:lxp+26,y:1036,fill:MUTE,'font-size':18},txt); lxp += w; };
+  const lg = function(col, txt, w, dash){ el('rect',{x:lxp,y:820,width:16,height:16,rx:3,fill:dash?'rgba(250,204,21,.10)':col,stroke:dash?GOLD:'none','stroke-width':2,'stroke-dasharray':dash?'4 3':'0'}); el('text',{x:lxp+26,y:834,fill:MUTE,'font-size':18},txt); lxp += w; };
   if(M.abc){ lg(CA,'A-accounts',150); lg(CB,'B-accounts',150); lg(CC,'C-accounts',150); } else { lg('#0096D6','omzet per werkdag',230); }
   if(needK > 0) lg(GOLD,'nodig per werkdag voor de All Time High ('+msK1(M.ath.need)+')',0,true);
   // ----- kaarten rechts
@@ -5610,6 +5635,7 @@ function msRender(){
        '<div class="ms-big" style="font-size:60px;color:#F4F7FB">'+msK1(M.avg)+'</div>'+
        '<div class="ms-sub" style="font-size:22px">'+(best>=0 ? 'Beste dag: '+(best===now && isToday ? 'vandaag' : DN[slots[best].dow]+' '+slots[best].d)+' · '+msK1(bestV) : '')+'</div></div>';
   cards.innerHTML = h;
+  try{ msRenderSig(); }catch(e){}
 }
 function msLastOrderCard(){
   const o = (DATA.recent_orders || [])[0];
@@ -5693,6 +5719,7 @@ function msAfterRender(){
   const b = document.getElementById('last6Fs'); if(b) b.style.display = DATA.view_closed ? 'none' : '';
   if(msOpen){ try{ msRender(); }catch(e){ console.warn('maandscherm', e); } }
   else { try{ msAutoStart(); }catch(e){ console.warn('maandscherm start', e); } }
+  try{ if(hasData()) RCSignals.start(); }catch(e){ console.warn('signalen start', e); }
 }
 // Het dashboard start standaard met het maandscherm (één keer per keer openen; ✕ of Esc brengt je naar het gewone dashboard).
 // Uitzetten kan met localStorage 'rc_start_ms' = '0'. Een browser staat schermvullend alleen toe na een klik of toets: lukt dat
@@ -5731,6 +5758,7 @@ function msSetup(){
     if(!msOpen) return;
     if(e.key === 'Escape') msCloseScreen();
     else if((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) msTestOrder();
+    else if((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey){ try{ RCSignals.test(); }catch(x){} }
   });
   const sb = document.getElementById('msSound'); if(sb) sb.addEventListener('click', msSoundClick);
   const fsch = function(){
@@ -5960,6 +5988,415 @@ async function amfgRefreshRecent(){
   return true;
 }
 
+// ===== RC Vroegsignaal: waarschuwingen uit AMFG voor onder aan het maandscherm =====
+// Fase 1: L1 te laat, L2 deadline vandaag/morgen nog niet klaar, Q1 mislukte build, Q2 reprint/afkeur, W2 hold, V1 klant wacht op antwoord.
+// Alleen GET-requests (AMFG is alleen-lezen). Elke 10 minuten in werkuren (ma t/m vr 08:00 tot 16:30), daarbuiten elk uur.
+// Staat bewust los van de rest van het dashboard (alles zit in RCSignals) zodat het later als eigen module naar een afdelingsdashboard kan.
+// De rol van een signaal (PRODUCTIE, WVB, VERKOOP) zit al in elk signaal, dus filteren per afdeling kan later zonder aanpassing hier.
+const RCSignals = (function(){
+  const POLL_MIN = 10, POLL_OFF_MIN = 60;            // verversen: werkuren / daarbuiten
+  const WORK_START = 8*60, WORK_END = 16*60 + 30;    // werkdag in minuten
+  const HOLD_HOURS = 4;                              // W2: hold langer dan zoveel werkuren geeft een signaal
+  const HOLD_DL_WD = 3;                              // W2: of deadline binnen zoveel werkdagen
+  const MSG_ORANGE_H = 4;                            // V1: klant wacht langer dan zoveel werkuren (oranje); na 1 werkdag rood
+  const NEW_MS = 10*60*1000;                         // zo lang licht een nieuw signaal op
+  const PAGE_MS = 12*1000, PER_PAGE = 3;             // meer dan 3 signalen: pagina's, elke 12 seconden
+  const DAYS_BACK = 42;                              // orders van de laatste 6 weken
+  const FREE_DAYS = {'2026-12-25':1, '2026-12-26':1, '2027-01-01':1};   // vaste vrije dagen (aanvullen in december)
+  const WD = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+  const COL = {r:'#EF4444', o:'#F59E0B', b:'#59BBE4'};
+  const MACH = {lambda:'Lambda (56xx, PA12)', iota:'Iota (56xx, TPU en FR)', beta:'Beta (56xx, PA12)', eta:'Eta (4210, PA12)',
+                theta:'Theta (580, Full Color)', gamma:'Gamma (580, Full Color)', kappa:'Kappa (580, Full Color)', shelly:'Shelly (580, Full Color)'};
+  const RE_DELIVERY = /^(New order|Confirmed|Production|On hold|Backorder)/i;
+  const RE_HOLD = /^(On hold|Backorder)/i;
+  const RE_CLOSED = /^(Finished|Checked & Finished|Dispatch|Invoice pending|Order finished|Cancelled|\[Q\]\s*Closed)/i;
+  const RE_NOTREADY = /^(New|Confirmed|In Production|Printing)$/i;
+  const RE_REPRINT = /^(Reprint|Partly reprint|Full reprint|\[Q\]\s*Afgekeurd|\[MANO\]\s*Afgekeurd)$/i;
+  const RE_SYSTEM = /STATUS_CHANGED|DEADLINE_CHANGED|ITEMS_STATE_CHANGE|PDF_GENERATED/i;
+  const RE_CONTACT = /MESSAGE|MAIL|NOTE|COMMENT|CHAT/i;
+
+  const S = {items:[], seen:{}, resolved:[], baseline:true, ok:null, err:null, srcErr:[], nextAt:0, running:false, page:0,
+             started:false, noToken:false, test:null, stats:{open:0, late:0, soon:0}, types:{}, actCache:{}, partCache:{}, psMap:null, lastMs:0};
+  let pageTimer = null, expTimer = null;
+
+  // ---------- hulpfuncties ----------
+  const pad2 = function(n){ return (n<10?'0':'')+n; };
+  const ymd = function(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
+  const hm = function(d){ return pad2(d.getHours())+':'+pad2(d.getMinutes()); };
+  const esc = function(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  const plain = function(h){ return String(h).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>'); };
+  const dayDate = function(day){ return new Date(day+'T12:00:00'); };
+  function isWork(d){ const w = d.getDay(); return w >= 1 && w <= 5 && !FREE_DAYS[ymd(d)]; }
+  // aantal werkdagen dat 'to' na 'from' ligt (negatief als eerder), beide als YYYY-MM-DD
+  function wdDiff(from, to){
+    if(from === to) return 0;
+    const sign = from < to ? 1 : -1, a = sign > 0 ? from : to, b = sign > 0 ? to : from;
+    const d = dayDate(a); let n = 0;
+    for(let i=0; i<400; i++){ d.setDate(d.getDate()+1); if(ymd(d) > b) break; if(isWork(d)) n++; }
+    return sign * n;
+  }
+  function nextWork(day){ const d = dayDate(day); for(let i=0; i<10; i++){ d.setDate(d.getDate()+1); if(isWork(d)) return ymd(d); } return day; }
+  // werkuren tussen twee tijdstippen (alleen ma t/m vr, 08:00 tot 16:30)
+  function workHours(t0, t1){
+    if(!(t1 > t0)) return 0;
+    let tot = 0; const d = new Date(t0); d.setHours(0,0,0,0);
+    for(let i=0; i<90 && d <= t1; i++){
+      if(isWork(d)){
+        const ws = new Date(d); ws.setHours(0,0,0,0); ws.setMinutes(WORK_START);
+        const we = new Date(d); we.setHours(0,0,0,0); we.setMinutes(WORK_END);
+        const o = Math.min(t1, we) - Math.max(t0, ws); if(o > 0) tot += o/3600000;
+      }
+      d.setDate(d.getDate()+1);
+    }
+    return tot;
+  }
+  function dayTxt(day){
+    const t = ymd(new Date()); if(day === t) return 'vandaag';
+    const diff = Math.round((dayDate(day) - dayDate(t))/864e5);
+    if(diff === 1) return 'morgen'; if(diff === -1) return 'gisteren';
+    if(diff > 1 && diff < 7) return WD[dayDate(day).getDay()];
+    return day.slice(8)+'-'+day.slice(5,7);
+  }
+  function whenTxt(d){ const dy = ymd(d); return (dy === ymd(new Date()) ? '' : dayTxt(dy)+' ')+hm(d); }
+  function inWork(){ const n = new Date(), m = n.getHours()*60+n.getMinutes(); return isWork(n) && m >= WORK_START && m <= WORK_END; }
+  function mach(m){
+    const raw = (m && typeof m === 'object') ? (m.name || m.machineName || '') : String(m || '');
+    const w = raw.trim().split(/[\s(]/)[0].toLowerCase();
+    return MACH[w] || raw.replace(/\s*\(JF\d+\)/i,'').trim() || 'een machine';
+  }
+  const rowsOf = function(d){ if(Array.isArray(d)) return d; if(d && typeof d === 'object'){ const k = ['rows','items','content','data','results'].find(function(x){ return Array.isArray(d[x]); }); if(k) return d[k]; } return []; };
+  async function get(path){
+    let tok = null; try{ tok = localStorage.getItem('accessToken'); }catch(e){}
+    if(!tok) throw {auth:true};
+    const r = await fetch(path, {headers:{Authorization:tok, Accept:'application/json'}});
+    if(r.status === 401 || r.status === 403) throw {auth:true};
+    if(!r.ok) throw {http:r.status, path:path.split('?')[0]};
+    return r.json();
+  }
+  async function pool(items, n, fn){
+    let i = 0; const out = [];
+    async function w(){ while(i < items.length){ const k = i++; try{ out[k] = await fn(items[k]); }catch(e){ if(e && e.auth) throw e; out[k] = null; } } }
+    await Promise.all(Array.from({length: Math.min(n, items.length)}, w));
+    return out;
+  }
+
+  // ---------- gegevens ophalen ----------
+  async function fetchOrders(){
+    const since = new Date(); since.setDate(since.getDate()-DAYS_BACK); since.setHours(0,0,0,0);
+    const to = new Date(); to.setDate(to.getDate()+2);
+    const range = 'from.orderCreatedAt='+encodeURIComponent('"'+since.toISOString()+'"')+'&to.orderCreatedAt='+encodeURIComponent('"'+to.toISOString()+'"');
+    const common = 'limit=200&sort.by=projectId&sort.direction=desc&total=-1&temporaryTotal=0&maxPage=0&isTotalLoaded=false&isTotalLoading=false&stateFilters=%7B%7D&search.filter=&'+range;
+    let all = [];
+    for(let off=0; off<8000; off+=200){
+      const rows = rowsOf(await get('/management-service/api/v1/ticket/projects?'+common+'&offset='+off));
+      all = all.concat(rows); if(rows.length < 200) break;
+    }
+    return all.map(function(p){
+      const dl = p.minShippingDeadline ? new Date(p.minShippingDeadline) : null;
+      return {id:p.ticketId || p.id, comm:p.communicationId, no:p.customProjectId || p.projectId || ('#'+(p.ticketId||'?')),
+        company:p.companyName || p.customerFullName || 'Onbekende klant', status:String(p.ticketStatusName || ''),
+        dl:(dl && !isNaN(dl)) ? dl : null, dlDay:(dl && !isNaN(dl)) ? ymd(dl) : '',
+        upd:p.updatedAt ? new Date(p.updatedAt) : null, unans:!!p.hasUnansweredMessages, unansN:p.unansweredMessagesQuantity || 0,
+        unansAt:p.lastUnansweredMessageCreatedAt ? new Date(p.lastUnansweredMessageCreatedAt) : null};
+    });
+  }
+  async function loadPartStatus(){
+    if(S.psMap) return;
+    const m = {};
+    rowsOf(await get('/management-service/api/v1/ticket-part-status?withTranslate=false')).forEach(function(r){ if(r && r.id != null) m[r.id] = String(r.name || r.statusName || ''); });
+    S.psMap = m;
+  }
+  function parseAct(d){
+    return rowsOf(d).map(function(a){
+      const ty = String(a.type || a.activityType || a.eventType || '');
+      if(ty) S.types[ty] = (S.types[ty] || 0) + 1;
+      return {type:ty, at:new Date(a.createdAt || a.created || a.date || a.timestamp || 0), data:a.data || a.payload || {}};
+    });
+  }
+  async function activity(o){
+    const k = String(o.comm), c = S.actCache[k], u = o.upd ? o.upd.getTime() : 0;
+    if(c && c.u === u) return c.ev;
+    const ev = parseAct(await get('/communication-service/api/v1/communication/'+o.comm+'/activity'));
+    S.actCache[k] = {u:u, ev:ev}; return ev;
+  }
+  function partName(p){
+    const n = p.ticketPartStatusName || p.partStatusName || p.statusName || (p.status && p.status.name) || (p.ticketPartStatus && p.ticketPartStatus.name);
+    if(n) return String(n);
+    const id = p.ticketPartStatusId != null ? p.ticketPartStatusId : p.statusId;
+    return (id != null && S.psMap && S.psMap[id]) ? S.psMap[id] : '';
+  }
+  async function parts(o){
+    const k = String(o.id), c = S.partCache[k], u = o.upd ? o.upd.getTime() : 0;
+    if(c && c.u === u) return c.v;
+    const rows = rowsOf(await get('/management-service/api/v1/ticket/'+o.id+'/model'));
+    const names = rows.map(partName);
+    const known = names.filter(Boolean).length;
+    const v = known ? {total:rows.length, notReady:names.filter(function(n){ return RE_NOTREADY.test(n.trim()); }).length} : null;
+    S.partCache[k] = {u:u, v:v}; return v;
+  }
+  async function fetchBuilds(){
+    const from = new Date(Date.now() - 36*3600*1000).toISOString();
+    const base = '/production-service/api/v1/build?sort.by=build.scheduleStart&sort.direction=desc&limit=200&offset=0&from.build.scheduleEnd=';
+    let d;
+    try{ d = await get(base+encodeURIComponent(from)); }
+    catch(e){ if(e && e.auth) throw e; d = await get(base+encodeURIComponent('"'+from+'"')); }
+    return rowsOf(d).map(function(b){
+      const st = (b.buildStatus && b.buildStatus.name) || (typeof b.buildStatus === 'string' ? b.buildStatus : '') || b.state || '';
+      const mat = b.material && typeof b.material === 'object' ? b.material.name : b.material;
+      return {id:String(b.id || b.buildId || b.name), name:String(b.name || ''), status:String(st), machine:b.machine || b.machineName,
+        material:mat ? String(mat) : '', end:new Date(b.scheduleEnd || b.updatedAt || b.scheduleStart || 0)};
+    });
+  }
+
+  // ---------- signalen berekenen ----------
+  function item(o){ o.ts = o.ts || 0; return o; }
+  function late(n){ return n+(n === 1 ? ' werkdag' : ' werkdagen'); }
+  function holdLen(h){ if(h < 1) return 'net'; const d = h/8.5; if(d < 1){ const u = Math.max(1, Math.round(h)); return u+(u === 1 ? ' werkuur' : ' werkuren'); } const n = Math.max(1, Math.round(d)); return n+(n === 1 ? ' dag' : ' dagen'); }
+  function holdRole(st){ return /verkoop/i.test(st) ? 'VERKOOP' : /wvb/i.test(st) ? 'WVB' : 'PRODUCTIE'; }
+
+  async function compute(){
+    const now = new Date(), today = ymd(now), tomorrow = nextWork(today);
+    const out = [], failed = [], codesDone = {};
+    const orders = await fetchOrders();
+    const open = orders.filter(function(o){ return RE_DELIVERY.test(o.status) && !RE_CLOSED.test(o.status); });
+    S.stats = {open:open.length, late:0, soon:0};
+    try{ await loadPartStatus(); }catch(e){ if(e && e.auth) throw e; failed.push('Q2'); }
+
+    const lateO = open.filter(function(o){ return o.dlDay && o.dlDay < today && !RE_HOLD.test(o.status); });
+    const soonO = open.filter(function(o){ return o.dlDay && (o.dlDay === today || o.dlDay === tomorrow) && !RE_HOLD.test(o.status); });
+    const holdO = open.filter(function(o){ return RE_HOLD.test(o.status); });
+    const recentO = open.filter(function(o){ return o.upd && now - o.upd < 24*3600*1000 && o.comm; });
+    S.stats.late = lateO.length; S.stats.soon = soonO.length;
+
+    // activiteit: te late orders (klantcontact), holds (sinds wanneer), recent gewijzigde orders (reprint/afkeur). Maximaal 60 per ronde.
+    const needAct = {}; lateO.concat(holdO, recentO).forEach(function(o){ if(o.comm) needAct[o.comm] = o; });
+    const actList = Object.keys(needAct).map(function(k){ return needAct[k]; }).slice(0, 60);
+    const acts = {}; let actOk = true;
+    const ar = await pool(actList, 6, function(o){ return activity(o); });
+    actList.forEach(function(o, i){ if(ar[i]) acts[o.comm] = ar[i]; else actOk = false; });
+    if(!actOk) failed.push('activiteit');
+
+    // parts: te late orders en orders met deadline vandaag of morgen. Maximaal 40 per ronde.
+    const pl = lateO.concat(soonO).slice(0, 40), pmap = {};
+    const pr = await pool(pl, 6, function(o){ return parts(o); });
+    pl.forEach(function(o, i){ pmap[o.id] = pr[i]; });
+    if(pl.length && pr.every(function(x){ return !x; })) failed.push('L2');
+
+    // L1: te laat
+    lateO.forEach(function(o){
+      const n = wdDiff(o.dlDay, today); if(n < 1) return;
+      const ev = acts[o.comm], p = pmap[o.id];
+      let contact = '', cdone = false;
+      if(ev){
+        const from = dayDate(o.dlDay); from.setHours(0,0,0,0);
+        const c = ev.filter(function(e){ return !RE_SYSTEM.test(e.type) && RE_CONTACT.test(e.type) && e.at >= from; }).sort(function(a, b){ return b.at - a.at; })[0];
+        if(c){ contact = 'Contact vastgelegd '+whenTxt(c.at); cdone = true; } else contact = 'Klantcontact: nog niet gevonden';
+      }
+      out.push(item({key:'L1|'+o.no, code:'L1', sev:'r', role:'VERKOOP', order:o.no, ts:o.dl.getTime(),
+        what:'<b>'+esc(o.no)+'</b> '+esc(o.company)+' is '+late(n)+' te laat',
+        why:'deadline '+dayTxt(o.dlDay)+(p ? ' · '+p.notReady+' van '+p.total+' parts nog niet klaar' : ''), contact:contact,
+        adv:cdone ? 'Staat er een nieuwe leverdatum bij de klant?' : 'Is de klant al gebeld? Zo niet: bel vandaag en noem een nieuwe datum', ag:'sinds '+dayTxt(o.dlDay)}));
+    });
+    codesDone.L1 = true;
+
+    // L2: deadline vandaag of volgende werkdag en nog niet ver genoeg
+    if(failed.indexOf('L2') < 0){
+      soonO.forEach(function(o){
+        const p = pmap[o.id]; if(!p || !p.notReady) return;
+        const t = o.dlDay === today;
+        out.push(item({key:'L2|'+o.no, code:'L2', sev:t ? 'r' : 'o', role:'PRODUCTIE', order:o.no, ts:o.dl.getTime(),
+          what:'<b>'+esc(o.no)+'</b> '+esc(o.company)+' heeft deadline '+(t ? 'vandaag' : dayTxt(o.dlDay)),
+          why:p.notReady+' van '+p.total+' parts nog niet klaar', contact:'', adv:'Kan dit met voorrang mee in de eerstvolgende build?', ag:t ? 'vandaag' : 'morgen'}));
+      });
+      codesDone.L2 = true;
+    }
+
+    // Q2: reprint of afkeur in de laatste 24 uur
+    if(failed.indexOf('Q2') < 0 && S.psMap){
+      recentO.forEach(function(o){
+        const ev = acts[o.comm]; if(!ev) return;
+        const hits = ev.filter(function(e){ if(!/PART_STATUS_CHANGED/i.test(e.type) || !(now - e.at < 24*3600*1000)) return false;
+          const nm = S.psMap[e.data && e.data.newStatusId]; return nm && RE_REPRINT.test(nm.trim()); });
+        if(!hits.length) return;
+        const ids = {}; hits.forEach(function(e, i){ ids[(e.data && e.data.ticketModelId) || ('e'+i)] = 1; });
+        const n = Object.keys(ids).length, last = hits.sort(function(a, b){ return b.at - a.at; })[0];
+        const dd = o.dlDay ? wdDiff(today, o.dlDay) : 9;
+        out.push(item({key:'Q2|'+o.no+'|'+n, code:'Q2', sev:dd <= 1 ? 'r' : 'o', role:'PRODUCTIE', order:o.no, ts:last.at.getTime(),
+          what:'<b>'+esc(o.no)+'</b> '+esc(o.company)+': '+n+(n === 1 ? ' part' : ' parts')+' naar reprint of afkeur',
+          why:(o.dlDay ? 'deadline '+dayTxt(o.dlDay) : 'geen deadline')+' · gemeld '+whenTxt(last.at), contact:'',
+          adv:'Reprint plannen en verkoop laten beslissen: deellevering of later?', ag:whenTxt(last.at)}));
+      });
+      codesDone.Q2 = actOk;
+    }
+
+    // W2: hold met deadline
+    holdO.forEach(function(o){
+      let since = o.upd || now; const ev = acts[o.comm];
+      if(ev){ const c = ev.filter(function(e){ return /TICKET_STATUS_CHANGED/i.test(e.type); }).sort(function(a, b){ return b.at - a.at; })[0]; if(c && c.at > 0) since = c.at; }
+      const h = workHours(since, now), dd = o.dlDay ? wdDiff(today, o.dlDay) : 99;
+      if(!(h > HOLD_HOURS || dd <= HOLD_DL_WD)) return;
+      const bo = /^Backorder/i.test(o.status), lbl = bo ? 'backorder' : o.status.replace(/^On hold\s*-\s*/i,'');
+      out.push(item({key:'W2|'+o.no+'|'+o.status, code:'W2', sev:dd <= 1 ? 'r' : 'o', role:holdRole(o.status), order:o.no, ts:since.getTime(),
+        what:'<b>'+esc(o.no)+'</b> '+(bo ? 'staat op backorder' : (h < 1 ? 'is net op hold gezet' : 'staat '+holdLen(h)+' op hold'))+(bo ? '' : ' ('+esc(lbl)+')'),
+        why:o.dlDay ? 'deadline '+dayTxt(o.dlDay) : 'geen deadline ingevuld', contact:'', adv:'Wie lost dit op?', ag:holdLen(h) === 'net' ? 'net' : holdLen(h)}));
+    });
+    codesDone.W2 = true;
+
+    // V1: klant wacht op antwoord
+    orders.forEach(function(o){
+      if(!o.unans || !o.unansAt || isNaN(o.unansAt) || RE_CLOSED.test(o.status)) return;
+      const h = workHours(o.unansAt, now); if(h < MSG_ORANGE_H) return;
+      out.push(item({key:'V1|'+o.no, code:'V1', sev:h >= 8.5 ? 'r' : 'o', role:'VERKOOP', order:o.no, ts:o.unansAt.getTime(),
+        what:'<b>'+esc(o.company)+'</b> wacht sinds '+whenTxt(o.unansAt)+' op antwoord'+(o.unansN > 1 ? ' ('+o.unansN+' berichten)' : ''),
+        why:esc(o.no)+' · '+esc(o.status), contact:'', adv:'Even reageren, ook een korte tussenstand helpt', ag:whenTxt(o.unansAt)}));
+    });
+    codesDone.V1 = true;
+
+    // Q1: mislukte build in de laatste 24 uur
+    try{
+      const bl = await fetchBuilds();
+      bl.filter(function(b){ return /fail/i.test(b.status) && b.end > 0 && now - b.end < 24*3600*1000; }).forEach(function(b){
+        out.push(item({key:'Q1|'+b.id, code:'Q1', sev:'r', role:'PRODUCTIE', order:'', ts:b.end.getTime(),
+          what:'<b>'+esc(/^build/i.test(b.name) ? b.name : 'Build '+b.name)+'</b> op '+esc(mach(b.machine))+' is mislukt',
+          why:'gepland tot '+whenTxt(b.end)+(b.material ? ' · '+esc(b.material) : ''), contact:'',
+          adv:'Welke orders zaten erin en halen die hun deadline nog?', ag:whenTxt(b.end)}));
+      });
+      codesDone.Q1 = true;
+    }catch(e){ if(e && e.auth) throw e; failed.push('Q1'); }
+
+    return {items:out, failed:failed, done:codesDone};
+  }
+
+  // ---------- ronde ----------
+  const SEV = {r:0, o:1, b:2};
+  async function round(){
+    if(S.running) return; S.running = true;
+    try{
+      let tok = null; try{ tok = localStorage.getItem('accessToken'); }catch(e){}
+      if(!tok){ S.noToken = true; return; }
+      S.noToken = false;
+      const res = await compute(), now = Date.now();
+      // signalen van bronnen die faalden blijven staan zoals ze waren
+      const carried = S.items.filter(function(it){ return !res.done[it.code] && !it.test; });
+      const all = res.items.concat(carried);
+      const keys = {}; all.forEach(function(it){ keys[it.key] = 1; });
+      const fresh = [];
+      all.forEach(function(it){
+        if(S.seen[it.key] == null){ S.seen[it.key] = S.baseline ? 0 : now; if(!S.baseline) fresh.push(it); }
+        it.first = S.seen[it.key];
+      });
+      S.items.forEach(function(it){   // verdwenen signalen: opgelost
+        if(!keys[it.key] && !it.test && res.done[it.code]){ delete S.seen[it.key]; S.resolved.unshift({text:plain(it.what), at:now}); }
+      });
+      Object.keys(S.seen).forEach(function(k){ if(!keys[k]) delete S.seen[k]; });
+      S.resolved = S.resolved.filter(function(r){ return now - r.at < 24*3600*1000; }).slice(0, 8);
+      S.items = all; S.err = null; S.srcErr = res.failed; S.ok = new Date();
+      if(res.failed.length) console.warn('[RCSignals] bron(nen) niet gelezen:', res.failed.join(', '), '(activiteitstypes gezien:', Object.keys(S.types).join(', ') || 'geen', ')');
+      if(fresh.length) alertSound(fresh);
+      S.baseline = false;
+    }catch(e){
+      if(e && e.auth) S.err = 'auth'; else { S.err = 'net'; console.warn('[RCSignals] ronde mislukt', e); }
+    }finally{
+      S.running = false;
+      S.nextAt = Date.now() + (inWork() ? POLL_MIN : POLL_OFF_MIN)*60000;
+      draw();
+    }
+  }
+  function alertSound(list){
+    if(typeof vkSoundOn !== 'function' || !vkSoundOn()) return;
+    const red = list.some(function(i){ return i.sev === 'r'; }), org = list.some(function(i){ return i.sev === 'o'; });
+    if(red) vkPlayAlert('r'); else if(org) vkPlayAlert('o');   // blauw (ter info) blijft stil
+  }
+  function tick(){ if(S.started && !S.running && Date.now() >= S.nextAt) round(); }
+  function start(){
+    if(S.started) return; S.started = true;
+    let tok = null; try{ tok = localStorage.getItem('accessToken'); }catch(e){}
+    if(!tok){ S.noToken = true; draw(); return; }
+    S.nextAt = Date.now() + 4000;
+    setInterval(tick, 20000);
+    setTimeout(tick, 4200);
+    draw();
+  }
+
+  // ---------- weergave ----------
+  function visible(){
+    const now = Date.now(), list = S.items.slice();
+    if(S.test && now < S.test.until) list.push(S.test.item);
+    list.forEach(function(it){ it.isNew = it.first > 0 && now - it.first < NEW_MS; });
+    list.sort(function(a, b){ return (b.isNew?1:0) - (a.isNew?1:0) || SEV[a.sev] - SEV[b.sev] || a.ts - b.ts; });
+    return list;
+  }
+  function dot(c){ return '<i class="d" style="background:'+c+'"></i>'; }
+  function rowHtml(it){
+    return '<div class="ms-sg'+(it.isNew ? ' is-new' : '')+'"><div class="l1">'+dot(COL[it.sev])+'<span class="rc">'+it.role+'</span><span class="wt">'+it.what+'</span>'+
+      (it.isNew ? '<span class="nw">NIEUW</span>' : '')+'<span class="ag">'+esc(it.ag)+'</span></div>'+
+      '<div class="l2"><span class="wy">'+it.why+'</span>'+(it.contact ? '<span class="ct">· '+esc(it.contact)+'</span>' : '')+'<span class="ad">→ '+esc(it.adv)+'</span></div></div>';
+  }
+  function draw(){
+    clearTimeout(expTimer); clearInterval(pageTimer); pageTimer = null;
+    const el = document.getElementById('msSig'); if(!el) return;
+    const list = visible(), cnt = {r:0, o:0, b:0};
+    list.forEach(function(i){ cnt[i.sev]++; });
+    const stale = !!S.err && S.ok;
+    const sg = S.err ? '#8FA3B8' : cnt.r ? COL.r : cnt.o ? COL.o : cnt.b ? COL.b : (S.ok ? '#22C55E' : '#8FA3B8');
+    el.style.setProperty('--sg', sg);
+    el.classList.toggle('is-stale', stale);
+    const t = function(d){ return d ? hm(new Date(d)) : '—'; };
+    let right = '';
+    if(S.err === 'auth') right = '<span class="more warn">Log opnieuw in op AMFG en klik de bookmark nog een keer'+(S.ok ? ' · laatste ronde '+t(S.ok) : '')+'</span>';
+    else if(S.err === 'net') right = '<span class="more warn">Controle mislukt'+(S.ok ? ' · laatste geslaagd '+t(S.ok) : '')+' · volgende poging '+t(S.nextAt)+'</span>';
+    else if(S.ok) right = '<span class="more">laatste controle '+t(S.ok)+' · volgende '+t(S.nextAt)+(S.srcErr.length ? ' · '+esc(S.srcErr.join(', '))+' niet gelezen' : '')+'</span>';
+    if(S.noToken && !list.length){ el.innerHTML = '<div class="sh">Signalen<span class="more">geen AMFG-sessie gevonden: open het dashboard via de bookmark in een ingelogde AMFG-tab</span></div>'; return; }
+    if(!S.ok && !S.err && !list.length){ el.innerHTML = '<div class="sh">Signalen<span class="more">eerste controle loopt…</span></div>'; return; }
+    if(!list.length){
+      const st = S.stats, res = S.resolved.slice(0, 3).map(function(r){ return esc(r.text); }).join(' &nbsp;·&nbsp; ');
+      el.innerHTML = '<div class="sh">Signalen<span class="cnt">'+dot('#22C55E')+'Alles loopt op schema</span>'+right+'</div>'+
+        '<div class="ms-sg"><div class="l1"><span style="color:#4ADE80;font-weight:800">Wat goed gaat</span></div><div class="l2 calm"><b>'+st.open+'</b> open orders &nbsp;·&nbsp; <b>'+st.late+'</b> te laat &nbsp;·&nbsp; <b>'+st.soon+'</b> met deadline vandaag of morgen, geen waarschuwing</div></div>'+
+        '<div class="ms-sg"><div class="l1"><span class="sub">RECENT OPGELOST</span></div><div class="l2 calm">'+(res || 'Nog niets opgelost sinds het scherm openging')+'</div></div>';
+      return;
+    }
+    const pages = Math.ceil(list.length/PER_PAGE), anyNew = list.some(function(i){ return i.isNew; });
+    if(anyNew || pages < 2) S.page = 0; else S.page = S.page % pages;
+    const rows = list.slice(S.page*PER_PAGE, S.page*PER_PAGE+PER_PAGE).map(rowHtml).join('');
+    const more = pages > 1 ? '<span class="pg">'+(S.page+1)+'/'+pages+' &nbsp;·&nbsp; '+list.length+' signalen</span>' : '';
+    el.innerHTML = '<div class="sh">Signalen'+(cnt.r ? '<span class="cnt">'+dot(COL.r)+cnt.r+'</span>' : '')+(cnt.o ? '<span class="cnt">'+dot(COL.o)+cnt.o+'</span>' : '')+
+      (cnt.b ? '<span class="cnt">'+dot(COL.b)+cnt.b+'</span>' : '')+more+right+'</div>'+rows;
+    // einde van het oplichten: opnieuw tekenen; meer dan één pagina: elke 12 seconden verder bladeren
+    const exp = list.filter(function(i){ return i.isNew; }).map(function(i){ return (i.test ? S.test.until : i.first+NEW_MS) - Date.now(); });
+    if(exp.length) expTimer = setTimeout(function(){ draw(); }, Math.max(500, Math.min.apply(null, exp)+80));
+    else if(pages > 1) pageTimer = setInterval(function(){ S.page++; draw(); }, PAGE_MS);
+  }
+  // Toets S in het maandscherm: proefsignaal van 20 seconden (met geluid als dat aanstaat), zonder AMFG
+  function test(){
+    const it = item({key:'TEST', code:'T', sev:'r', role:'PRODUCTIE', test:true, order:'', ts:0, first:Date.now(),
+      what:'<b>PROEFSIGNAAL</b> Build 0000 op Lambda (56xx, PA12) is mislukt', why:'dit is een test van het oplichten en het geluid', contact:'', adv:'Geen actie nodig', ag:hm(new Date())});
+    S.test = {item:it, until:Date.now()+20000};
+    if(typeof vkSoundOn === 'function' && vkSoundOn()) vkPlayAlert('r');
+    draw();
+  }
+  function diag(){ console.log('[RCSignals]', {ok:S.ok, err:S.err, srcErr:S.srcErr, items:S.items.length, types:S.types, stats:S.stats, next:new Date(S.nextAt)}); return S; }
+  return {start:start, draw:draw, test:test, diag:diag, round:round, state:S};
+})();
+function msRenderSig(){ try{ RCSignals.draw(); }catch(e){ console.warn('signalen', e); } }
+// Alarmgeluid voor een nieuw signaal: rood = vier snelle wisseltonen (dringend), oranje = zacht tweetonig; blauw is stil.
+function vkPlayAlert(level){
+  const ac = vkAudioCtx(); if(!ac) return false;
+  try{
+    const seq = level === 'r' ? [[740,0],[988,.2],[740,.4],[988,.6]] : [[659.3,0],[880,.22]];
+    const t0 = ac.currentTime + 0.03;
+    seq.forEach(function(n){
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = level === 'r' ? 'triangle' : 'sine'; o.frequency.value = n[0];
+      const t = t0 + n[1];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(level === 'r' ? 0.32 : 0.22, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.4);
+    });
+    return true;
+  }catch(e){ console.warn('alert', e); return false; }
+}
+
 window.addEventListener('DOMContentLoaded', async function(){
   // Excel-koppeling staat uit: AMFG is de enige databron.
   // Onderdruk de "geen data"-melding terwijl AMFG laadt (als we op AMFG zijn).
@@ -5973,10 +6410,11 @@ window.addEventListener('DOMContentLoaded', async function(){
 </script>
 <div id="monthScreen" class="ms" style="display:none"><div class="ms-stage" id="msStage">
   <div class="ms-hdr"><div class="t" id="msTitle"></div><div class="s" id="msSub"></div></div>
-  <div class="ms-bar"><button type="button" class="ms-snd" id="msSound" title="Geluid bij een nieuwe order aan/uit (klik = testgeluid). Toets T = test met een nepbestelling"></button><div class="ms-live" id="msLive"></div></div>
+  <div class="ms-bar"><button type="button" class="ms-snd" id="msSound" title="Geluid bij een nieuwe order en een nieuw signaal aan/uit (klik = testgeluid). Toets T = test nepbestelling, toets S = test proefsignaal"></button><div class="ms-live" id="msLive"></div></div>
   <button type="button" class="ms-close" id="msClose" title="Sluiten (Esc)" aria-label="Sluiten">&#10005;</button>
   <svg id="msSvg" width="1920" height="1080" viewBox="0 0 1920 1080" style="position:absolute;left:0;top:0"></svg>
   <div id="msCards"></div>
+  <div class="ms-sig" id="msSig"></div>
   <div class="ms-note" id="msNote"></div>
 </div></div>
 </body>
