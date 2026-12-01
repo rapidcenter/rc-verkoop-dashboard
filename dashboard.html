@@ -5847,8 +5847,15 @@ const RCSignals = (function(){
   const RE_CONTACT = /MESSAGE|MAIL|NOTE|COMMENT|CHAT/i;
 
   const S = {items:[], seen:{}, resolved:[], baseline:true, ok:null, err:null, srcErr:[], nextAt:0, running:false, page:0,
-             started:false, noToken:false, test:null, stats:{open:0, late:0, soon:0}, types:{}, actCache:{}, partCache:{}, psMap:null, lastMs:0};
+             started:false, noToken:false, test:null, seenDay:'', stats:{open:0, late:0, soon:0}, types:{}, actCache:{}, partCache:{}, psMap:null, lastMs:0};
   let pageTimer = null, expTimer = null;
+  // Nieuw = vandaag voor het eerst gezien. De lijst "gezien" wordt per dag bewaard (localStorage), zodat een nieuw signaal de hele dag
+  // geel blijft knipperen, ook als het dashboard tussendoor opnieuw wordt geopend.
+  function loadSeen(){
+    try{ const o = JSON.parse(localStorage.getItem('rc_sig_seen') || 'null'); if(o && o.day === ymd(new Date()) && o.map){ S.seen = o.map; } }catch(e){}
+    S.seenDay = ymd(new Date());
+  }
+  function saveSeen(){ try{ localStorage.setItem('rc_sig_seen', JSON.stringify({day:S.seenDay, map:S.seen})); }catch(e){} }
 
   // ---------- hulpfuncties ----------
   const pad2 = function(n){ return (n<10?'0':'')+n; };
@@ -6035,7 +6042,7 @@ const RCSignals = (function(){
       soonO.forEach(function(o){
         const p = pmap[o.id]; if(!p || !p.notReady) return;
         const t = o.dlDay === today;
-        out.push(item({key:'L2|'+o.no, code:'L2', sev:t ? 'r' : 'o', role:'PRODUCTIE', order:o.no, ts:o.dl.getTime(),
+        out.push(item({key:'L2|'+o.no, code:'L2', sev:t ? 'r' : 'o', role:'PRODUCTIE', order:o.no, ts:new Date(today+'T00:00:00').getTime(),
           what:'<b>'+esc(o.no)+'</b> '+esc(o.company)+' heeft deadline '+(t ? 'vandaag' : dayTxt(o.dlDay)),
           why:p.notReady+' van '+p.total+' parts nog niet klaar', contact:'', adv:'Kan dit met voorrang mee in de eerstvolgende build?', ag:t ? 'vandaag' : 'morgen'}));
       });
@@ -6108,6 +6115,7 @@ const RCSignals = (function(){
       let tok = null; try{ tok = localStorage.getItem('accessToken'); }catch(e){}
       if(!tok){ S.noToken = true; return; }
       S.noToken = false;
+      if(S.seenDay !== ymd(new Date())){ S.seen = {}; loadSeen(); }
       const res = await compute(), now = Date.now();
       // signalen van bronnen die faalden blijven staan zoals ze waren
       const carried = S.items.filter(function(it){ return !res.done[it.code] && !it.test; });
@@ -6121,11 +6129,12 @@ const RCSignals = (function(){
       S.items.forEach(function(it){   // verdwenen signalen: opgelost
         if(!keys[it.key] && !it.test && res.done[it.code]){ delete S.seen[it.key]; S.resolved.unshift({text:plain(it.what), at:now}); }
       });
-      Object.keys(S.seen).forEach(function(k){ if(!keys[k]) delete S.seen[k]; });
+      Object.keys(S.seen).forEach(function(k){ if(!keys[k] && res.done[k.split('|')[0]]) delete S.seen[k]; });
+      saveSeen();
       S.resolved = S.resolved.filter(function(r){ return now - r.at < 24*3600*1000; }).slice(0, 8);
       S.items = all; S.err = null; S.srcErr = res.failed; S.ok = new Date();
       if(res.failed.length) console.warn('[RCSignals] bron(nen) niet gelezen:', res.failed.join(', '), '(activiteitstypes gezien:', Object.keys(S.types).join(', ') || 'geen', ')');
-      if(fresh.length) alertSound(fresh);
+      if(fresh.length){ S.page = 0; alertSound(fresh); }
       S.baseline = false;
     }catch(e){
       if(e && e.auth) S.err = 'auth'; else { S.err = 'net'; console.warn('[RCSignals] ronde mislukt', e); }
@@ -6158,8 +6167,11 @@ const RCSignals = (function(){
   function visible(){
     const now = Date.now(), list = S.items.slice();
     if(S.test && now < S.test.until) list.push(S.test.item);
-    list.forEach(function(it){ it.isNew = it.first > 0 && now - it.first < NEW_MS; });
-    list.sort(function(a, b){ return (b.isNew?1:0) - (a.isNew?1:0) || SEV[a.sev] - SEV[b.sev] || a.ts - b.ts; });
+    const today = ymd(new Date(now));
+    list.forEach(function(it){ it.isNew = it.test ? now < S.test.until : (it.first > 0 && ymd(new Date(it.first)) === today); it.fresh = it.first > 0 && now - it.first < NEW_MS; });
+    // nieuwste bovenaan: tijdstip waarop het signaal verscheen (nieuw vandaag) of waarop de situatie begon (was er al)
+    const tk = function(it){ return it.test ? now : (it.first > 0 ? it.first : it.ts); };
+    list.sort(function(a, b){ return tk(b) - tk(a) || SEV[a.sev] - SEV[b.sev]; });
     return list;
   }
   const isOpen = function(){ return typeof ssOpen !== 'undefined' && ssOpen; };
@@ -6182,7 +6194,7 @@ const RCSignals = (function(){
     const b = $('rcSigBtn'); if(!b) return;
     const r = all.filter(function(i){ return i.sev === 'r'; }).length, o = all.filter(function(i){ return i.sev === 'o'; }).length;
     b.classList.toggle('is-red', r > 0); b.classList.toggle('is-orange', !r && o > 0);
-    b.classList.toggle('has-new', all.some(function(i){ return i.isNew; }));
+    b.classList.toggle('has-new', all.some(function(i){ return i.fresh || (i.test && i.isNew); }));
     b.classList.toggle('is-err', !!S.err);
     const bg = $('rcSigBadge'); if(bg){ bg.textContent = (r+o) || ''; bg.style.display = (r+o) ? '' : 'none'; }
   }
@@ -6190,7 +6202,8 @@ const RCSignals = (function(){
     clearTimeout(expTimer); clearInterval(pageTimer); pageTimer = null;
     const all = visible(); updateBtn(all);
     // einde van het oplichten: opnieuw tekenen (ook als het scherm dicht is, voor de knop)
-    const exp = all.filter(function(i){ return i.isNew; }).map(function(i){ return (i.test ? S.test.until : i.first+NEW_MS) - Date.now(); });
+    const eod = new Date(); eod.setHours(24,0,0,0);
+    const exp = all.filter(function(i){ return i.isNew; }).map(function(i){ return (i.test ? S.test.until : eod.getTime()) - Date.now(); });
     if(exp.length) expTimer = setTimeout(draw, Math.max(500, Math.min.apply(null, exp)+80));
     if(!isOpen()) return;
     const f = getFilter(), list = f === 'ALLES' ? all : all.filter(function(i){ return i.role === f; });
@@ -6216,13 +6229,13 @@ const RCSignals = (function(){
     const lv = $('ssLive'); if(lv){ lv.className = 'ss-live'+((S.err || !S.ok) ? ' warn' : ''); lv.innerHTML = '<i></i>'+(S.err ? 'STORING' : (S.ok ? 'LIVE · '+tm(S.ok) : 'VERBINDEN…')); }
     // lijst
     const el = $('ssList'), pg = $('ssPager');
-    const pages = Math.max(1, Math.ceil(list.length/PER_PAGE)), anyNew = list.some(function(i){ return i.isNew; });
-    if(anyNew || pages < 2) S.page = 0; else S.page = S.page % pages;
+    const pages = Math.max(1, Math.ceil(list.length/PER_PAGE));
+    if(pages < 2) S.page = 0; else S.page = S.page % pages;
     el.classList.toggle('stale', !!S.err && !!S.ok);
     if(list.length){
       el.innerHTML = list.slice(S.page*PER_PAGE, S.page*PER_PAGE+PER_PAGE).map(rowHtml).join('');
-      pg.innerHTML = pages > 1 ? 'pagina <b>'+(S.page+1)+'</b> van '+pages+' &nbsp;·&nbsp; '+list.length+' signalen'+(anyNew ? '' : ', wisselt elke '+Math.round(PAGE_MS/1000)+' seconden') : '';
-      if(pages > 1 && !anyNew) pageTimer = setInterval(function(){ S.page++; draw(); }, PAGE_MS);
+      pg.innerHTML = pages > 1 ? 'pagina <b>'+(S.page+1)+'</b> van '+pages+' &nbsp;·&nbsp; '+list.length+' signalen'+', wisselt elke '+Math.round(PAGE_MS/1000)+' seconden' : '';
+      if(pages > 1) pageTimer = setInterval(function(){ S.page++; draw(); }, PAGE_MS);
     } else {
       pg.innerHTML = '';
       const st = S.stats, onTrack = Math.max(0, st.open - st.late);
