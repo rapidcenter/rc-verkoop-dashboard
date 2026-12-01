@@ -484,7 +484,7 @@
   .ss-sg{position:relative;height:138px;margin-bottom:8px;border-radius:14px;background:#003A5F;border:1px solid rgba(255,255,255,.09);padding:12px 22px 0 30px;overflow:hidden}
   .ss-sg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--c)}
   .ss-sg.new{background:rgba(250,204,21,.13);border-color:rgba(250,204,21,.75);box-shadow:0 0 0 2px rgba(250,204,21,.35),0 0 28px rgba(250,204,21,.28);animation:ssGlow 1.6s ease-in-out infinite}
-  @keyframes ssGlow{0%,100%{box-shadow:0 0 0 2px rgba(250,204,21,.35),0 0 28px rgba(250,204,21,.28)}50%{box-shadow:0 0 0 3px rgba(250,204,21,.7),0 0 44px rgba(250,204,21,.5)}}
+  @keyframes ssGlow{0%,100%{background:rgba(250,204,21,.12);box-shadow:0 0 0 2px rgba(250,204,21,.35),0 0 28px rgba(250,204,21,.28)}50%{background:rgba(250,204,21,.34);box-shadow:0 0 0 3px rgba(250,204,21,.85),0 0 50px rgba(250,204,21,.6)}}
   @media (prefers-reduced-motion:reduce){.ss-sg.new{animation:none}}
   .ss-sg .l1{display:flex;align-items:center;gap:14px;height:42px;font-size:31px;white-space:nowrap;overflow:hidden}
   .ss-sg .l1 b{font-weight:800;color:#fff}
@@ -6203,8 +6203,8 @@ const RCSignals = (function(){
   function visible(){
     const now = Date.now(), list = S.items.slice();
     if(S.test && now < S.test.until) list.push(S.test.item);
-    const today = ymd(new Date(now));
-    list.forEach(function(it){ it.isNew = it.test ? now < S.test.until : (it.first > 0 && ymd(new Date(it.first)) === today); it.fresh = it.first > 0 && now - it.first < NEW_MS; });
+    const today = ymd(new Date(now));   // nieuw vandaag = vandaag voor het eerst gezien, of de gebeurtenis zelf was vandaag (ook als het dashboard later openging)
+    list.forEach(function(it){ it.isNew = it.test ? now < S.test.until : ((it.first > 0 && ymd(new Date(it.first)) === today) || (it.code !== 'L2' && it.ts > 0 && ymd(new Date(it.ts)) === today)); it.fresh = it.first > 0 && now - it.first < NEW_MS; });
     // nieuwste bovenaan: tijdstip waarop het signaal verscheen (nieuw vandaag) of waarop de situatie begon (was er al)
     const tk = function(it){ return it.test ? now : (it.first > 0 ? it.first : it.ts); };
     list.sort(function(a, b){ return tk(b) - tk(a) || SEV[a.sev] - SEV[b.sev]; });
