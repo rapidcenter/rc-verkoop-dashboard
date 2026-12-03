@@ -1454,12 +1454,12 @@ function renderLast6Chart(){
   })();
   const athGold = '#FACC15', athGold2 = '#FDE68A';
   const athK1 = function(v){ return '€'+(v/1000).toFixed(1).replace('.',',')+'K'; };
-  const athCrown = function(ctx, cx, cy, sz){
+  const athCrown = function(ctx, cx, cy, sz, fill, edge){
     ctx.save();
     ctx.translate(cx - sz/2, cy - sz/2); ctx.scale(sz/24, sz/24);
     const pth = new Path2D('M2 8l5 4 5-8 5 8 5-4-2 12H4z');
-    ctx.fillStyle = athGold; ctx.fill(pth);
-    ctx.strokeStyle = '#7C5A00'; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke(pth);
+    ctx.fillStyle = fill || athGold; ctx.fill(pth);
+    ctx.strokeStyle = edge || '#7C5A00'; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke(pth);
     ctx.restore();
   };
   // Custom plugin: toon totaalbedrag bovenop de gestapelde balk
@@ -1665,6 +1665,15 @@ function renderLast6Chart(){
       ctx.fillStyle = '#F4F7FB';
       const dsCount = chart.data.datasets.length;
       const topMeta = chart.getDatasetMeta(dsCount-1);
+      // Beste maand van het getoonde jaar: blauw kroontje (de All Time High-maand houdt zijn gouden kroon).
+      // Pas vanaf 2 maanden met omzet, anders is er niets om mee te vergelijken.
+      let yBest = -1, yBestVal = 0, yBestN = 0;
+      chart.data.labels.forEach(function(_, idx){
+        let t = 0; chart.data.datasets.forEach(function(ds){ t += ds.data[idx]||0; });
+        if(t > 0) yBestN++;
+        if(t > yBestVal){ yBestVal = t; yBest = idx; }
+      });
+      if(yBestN < 2) yBest = -1;
       chart.data.labels.forEach(function(_, idx){
         let tot = 0;
         chart.data.datasets.forEach(function(ds){ tot += ds.data[idx]||0; });
@@ -1694,6 +1703,17 @@ function renderLast6Chart(){
           ctx.font = "800 11px 'Roboto', sans-serif"; ctx.fillStyle = athGold; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
           ctx.fillText('ALL TIME HIGH', el.x, el.y - (tb + 21));
           athCrown(ctx, el.x, el.y - (tb + 45), 22);
+          ctx.restore();
+        } else if(idx === yBest && !(ath && ath.state==='zicht' && idx===ath.curIdx)){
+          // Beste maand van dit jaar: blauw kroontje + tekst. Is dat tegelijk de All Time High (een eerdere maand
+          // van dit jaar), dan krijgt hij de gouden kroon.
+          const tb = hasPrevMonths ? 23 : 8;
+          const isAthM = !!(ath && ath.key === yr*12 + idx);
+          ctx.save();
+          ctx.font = "800 11px 'Roboto', sans-serif"; ctx.fillStyle = isAthM ? athGold : '#59BBE4'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          ctx.fillText(isAthM ? 'ALL TIME HIGH' : 'BESTE MAAND '+yr, el.x, el.y - (tb + 21));
+          if(isAthM) athCrown(ctx, el.x, el.y - (tb + 45), 22);
+          else athCrown(ctx, el.x, el.y - (tb + 45), 22, '#59BBE4', '#0B3A5A');
           ctx.restore();
         }
       });
