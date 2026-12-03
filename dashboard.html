@@ -114,6 +114,8 @@
   .global-filter .gf-acc-group{display:flex;gap:4px}
   .global-filter .gf-acc{background:transparent;border:1px solid var(--border-2);color:var(--ink-2);border-radius:999px;padding:4px 12px;font:700 11px 'Roboto';cursor:pointer}
   .global-filter .gf-acc.active{background:var(--rc-blue);border-color:var(--rc-blue);color:#fff}
+  .global-filter .gf-acc:disabled{opacity:.35;cursor:default}
+  .global-filter .gf-months{gap:3px}.global-filter .gf-mo{padding:4px 9px}
   .global-filter .gf-acc small{font-weight:500;opacity:.85;margin-left:5px;font-size:10px}
   .global-filter .gf-sep{width:1px;height:20px;background:var(--border-2);margin:0 4px}
   .global-filter .gf-chips{display:flex;flex-wrap:wrap;gap:5px}
@@ -1060,7 +1062,7 @@ function renderThisMonth(){
   const now = new Date();
   const trueYear = now.getFullYear();
   const yr = DATA.years[trueYear] ? trueYear : DATA.current_year;
-  const idx = (yr === trueYear) ? now.getMonth() : (DATA.ytd_month - 1);
+  const idx = DATA.view_month ? (DATA.view_month - 1) : ((yr === trueYear) ? now.getMonth() : (DATA.ytd_month - 1));   // maandkeuze in de filterbalk wint
   const curYr = DATA.years[yr];
   const prevYr = DATA.years[yr-1] || null;
   const fullPrev = DATA.full[yr-1] || null;
@@ -1125,7 +1127,8 @@ function renderThisMonth(){
   // === Year hero ===
   document.getElementById('yearHeroTitle').textContent = String(yr);
   const cv = !!(DATA.view_closed && DATA.view_year === yr);   // jaar-weergave van een afgesloten jaar
-  document.getElementById('yearHeroSub').textContent = cv ? ('Heel jaar '+yr+' · afgesloten') : ('Tot '+dayOf+' '+MONTHS_FULL[idx].toLowerCase()+' '+yr);
+  document.getElementById('yearHeroSub').textContent = DATA.view_month ? ('Alleen '+MONTHS_FULL[idx].toLowerCase()+' '+yr+(cv ? ' · afgesloten' : ' · tot '+dayOf+' '+MONTHS_FULL[idx].toLowerCase())) : (cv ? ('Heel jaar '+yr+' · afgesloten') : ('Tot '+dayOf+' '+MONTHS_FULL[idx].toLowerCase()+' '+yr));
+  const ytdLbl = DATA.view_month ? (' '+MONTHS_FULL[idx].toLowerCase().slice(0,3)+' '+yr) : (cv ? ' '+yr : ' YTD');
   const cYTD = DATA.years[yr];
   const pYTD = DATA.years[yr-1] || {total_revenue:0,total_orders:0,avg_order:0,monthly_revenue:Array(12).fill(0)};
   const pFull = DATA.full[yr-1] || {monthly_revenue:Array(12).fill(0)};
@@ -1247,16 +1250,18 @@ function renderThisMonth(){
     targetHTML = '<div class="yh-target"><span class="yh-target-lbl">Target '+targetDisplay+'</span><span class="yh-target-delta '+gapCls+'">'+txt+'</span></div>';
   }
   cells.push('<div class="yh-cell forecast"><div class="yh-cell-lbl">'+(cv?'Eindresultaat ':'Prognose ')+yr+'</div><div class="yh-cell-val">'+fcDisplay+'</div>'+makeDelta(fullYearFc,fullPrevTotal)+targetHTML+'</div>');
-  document.getElementById('yearHeroCells').innerHTML = cells.join('');
+  // maandkeuze: geen kwartaal- en prognosetegels (die gaan over het hele jaar)
+  const _hc = DATA.view_month ? cells.filter(function(c){ return c.indexOf('yh-cell q')<0 && c.indexOf('yh-cell forecast')<0; }) : cells;
+  document.getElementById('yearHeroCells').innerHTML = _hc.join('');
   document.getElementById('monthKpiGrid').innerHTML =
     '<div class="kpi"><div class="kpi-label">Omzet '+MONTHS_FULL[idx].toLowerCase()+' '+yr+'</div><div class="kpi-value">'+fmtEur(curRev)+deltaTag(curRev,sameMonthPrevRev)+'</div><div class="kpi-sub">vs '+fmtEur(sameMonthPrevRev)+' '+(yr-1)+' (volledig)</div></div>'+
     // Tegels 2-5 tonen sinds 2026-10-06 het HELE JAAR (YTD t/m vandaag vs zelfde periode vorig jaar),
     // niet de lopende maand — geeft op verzoek van Floris een rustiger beeld over een langere periode.
     // Omzet-maand en maand-projectie (eerste/laatste tegel) blijven bewust maandgebonden.
-    '<div class="kpi"><div class="kpi-label">Aantal orders'+(cv?' '+yr:' YTD')+'</div><div class="kpi-value">'+fmtNum(cYTD.total_orders||0)+deltaTag(cYTD.total_orders||0,pYTD.total_orders||0)+'</div><div class="kpi-sub">vs '+fmtNum(pYTD.total_orders||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
-    '<div class="kpi"><div class="kpi-label">Unieke klanten'+(cv?' '+yr:' YTD')+'</div><div class="kpi-value">'+fmtNum(cYTD.unique_clients||0)+deltaTag(cYTD.unique_clients||0,pYTD.unique_clients||0)+'</div><div class="kpi-sub">vs '+fmtNum(pYTD.unique_clients||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
-    '<div class="kpi"><div class="kpi-label">Gem. orderwaarde'+(cv?' '+yr:' YTD')+'</div><div class="kpi-value">'+fmtEur(cYTD.avg_order||0)+deltaTag(cYTD.avg_order||0,pYTD.avg_order||0)+'</div><div class="kpi-sub">vs '+fmtEur(pYTD.avg_order||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
-    '<div class="kpi"><div class="kpi-label">Omzet'+(cv?' '+yr:' YTD')+'</div><div class="kpi-value">'+fmtEurShort(cYTD.total_revenue||0)+deltaTag(cYTD.total_revenue||0,pYTD.total_revenue||0)+'</div><div class="kpi-sub">vs '+fmtEurShort(pYTD.total_revenue||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
+    '<div class="kpi"><div class="kpi-label">Aantal orders'+ytdLbl+'</div><div class="kpi-value">'+fmtNum(cYTD.total_orders||0)+deltaTag(cYTD.total_orders||0,pYTD.total_orders||0)+'</div><div class="kpi-sub">vs '+fmtNum(pYTD.total_orders||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
+    '<div class="kpi"><div class="kpi-label">Unieke klanten'+ytdLbl+'</div><div class="kpi-value">'+fmtNum(cYTD.unique_clients||0)+deltaTag(cYTD.unique_clients||0,pYTD.unique_clients||0)+'</div><div class="kpi-sub">vs '+fmtNum(pYTD.unique_clients||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
+    '<div class="kpi"><div class="kpi-label">Gem. orderwaarde'+ytdLbl+'</div><div class="kpi-value">'+fmtEur(cYTD.avg_order||0)+deltaTag(cYTD.avg_order||0,pYTD.avg_order||0)+'</div><div class="kpi-sub">vs '+fmtEur(pYTD.avg_order||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
+    '<div class="kpi"><div class="kpi-label">Omzet'+ytdLbl+'</div><div class="kpi-value">'+fmtEurShort(cYTD.total_revenue||0)+deltaTag(cYTD.total_revenue||0,pYTD.total_revenue||0)+'</div><div class="kpi-sub">vs '+fmtEurShort(pYTD.total_revenue||0)+' '+(yr-1)+(cv?'':' YTD')+'</div></div>'+
     (function(){
       const monthTarget = (DATA.month_target || 240000);
       const onOrAbove = projRev >= monthTarget;
@@ -3105,10 +3110,35 @@ function dataYears(){
   _dataYearsCache = {src:ALL_ROWS, len:ALL_ROWS.length, years:years};
   return years;
 }
+// === Maandkeuze (filterbalk "Maand"): samen met de jaarkeuze. Alleen een maand = die maand van het lopende jaar. ===
+// MONTH_VIEW = 1..12 of null. Het dashboard rekent dan alleen met die maand (per jaar), dus de cijfers zijn die maand tegenover
+// dezelfde maand van vorig jaar. Is de maand al voorbij, dan is het een "afgesloten" weergave (zonder prognose/YTD-afkapping).
+let MONTH_VIEW = null;
+let CLOSED_YEAR = null;       // gezet in reapplyFilters: jaar waarvan het dashboard een afgesloten weergave toont (jaarkeuze of voorbije maand)
+function rowMonth(r){ const d=r['ORDER DATE']; const dt=(d instanceof Date)?d:new Date(d); return dt.getMonth()+1; }
+function effYear(){ const ys = dataYears(); return ys.length ? (YEAR_VIEW || ys[ys.length-1]) : null; }
+let _monthsCache = {src:null, len:-1, map:{}};
+function monthsWithData(y){
+  if(!ALL_ROWS) return new Set();
+  if(_monthsCache.src!==ALL_ROWS || _monthsCache.len!==ALL_ROWS.length){
+    const m = {};
+    ALL_ROWS.forEach(function(r){ const yy=rowYear(r); if(isNaN(yy)) return; (m[yy]=m[yy]||new Set()).add(rowMonth(r)); });
+    _monthsCache = {src:ALL_ROWS, len:ALL_ROWS.length, map:m};
+  }
+  return _monthsCache.map[y] || new Set();
+}
+// laatste maand met orders in het nieuwste jaar = "de lopende maand" van de data
+function latestDataMonth(){ const ys = dataYears(); if(!ys.length) return 0; let mx=0; monthsWithData(ys[ys.length-1]).forEach(function(m){ if(m>mx) mx=m; }); return mx; }
+function setMonthView(m){
+  MONTH_VIEW = (MONTH_VIEW === m) ? null : m;   // nog een keer klikken = maandkeuze weg
+  reapplyFilters();
+  renderGlobalFilterBar();
+}
 function setYearView(y){
   const ys = dataYears(); if(!ys.length) return;
   const latest = ys[ys.length-1];
   YEAR_VIEW = (!y || y>=latest) ? null : y;   // nieuwste jaar = "lopend jaar" = standaard
+  if(MONTH_VIEW && !monthsWithData(effYear()).has(MONTH_VIEW)) MONTH_VIEW = null;   // die maand bestaat niet in het gekozen jaar
   reapplyFilters();
   renderGlobalFilterBar();
 }
@@ -3116,14 +3146,22 @@ function reapplyFilters(){
   if(!ALL_ROWS) return;
   // Basis = alle rijen, of (jaar-weergave) alleen rijen t/m het gekozen jaar
   const base = YEAR_VIEW ? ALL_ROWS.filter(function(r){ return rowYear(r) <= YEAR_VIEW; }) : ALL_ROWS;
+  // maandkeuze: bestaat die maand niet (meer) in het gekozen jaar, dan vervalt hij
+  if(MONTH_VIEW && !monthsWithData(effYear()).has(MONTH_VIEW)) MONTH_VIEW = null;
+  const _ys = dataYears(), _latest = _ys.length ? _ys[_ys.length-1] : null;
+  // afgesloten weergave: een gekozen eerder jaar, of een voorbije maand van het lopende jaar
+  CLOSED_YEAR = YEAR_VIEW ? YEAR_VIEW : ((MONTH_VIEW && MONTH_VIEW < latestDataMonth()) ? _latest : null);
+  const _live = !!(YEAR_VIEW || MONTH_VIEW);
   // 1) volledige dataset -> bepaalt de A/B/C-classificatie (account_status)
-  LIVE_PIPE_ROWS = YEAR_VIEW ? ALL_ROWS : null;
+  LIVE_PIPE_ROWS = _live ? ALL_ROWS : null;
   processExcelData(base, LAST_FILENAME);
   FULL_ACCOUNT_STATUS = Object.assign({}, DATA.account_status);
   // 2) als er een filter actief is: opnieuw verwerken op de gefilterde subset
-  if(CLIENT_FILTER || ACCOUNT_FILTER || INDUSTRY_SEL.length){
-    LIVE_PIPE_ROWS = YEAR_VIEW ? applyActiveRowFilters(ALL_ROWS) : null;
-    processExcelData(applyActiveRowFilters(base), LAST_FILENAME);
+  if(CLIENT_FILTER || ACCOUNT_FILTER || INDUSTRY_SEL.length || MONTH_VIEW){
+    LIVE_PIPE_ROWS = _live ? applyActiveRowFilters(ALL_ROWS) : null;
+    let sub = applyActiveRowFilters(base);
+    if(MONTH_VIEW) sub = sub.filter(function(r){ return rowMonth(r) === MONTH_VIEW; });
+    processExcelData(sub, LAST_FILENAME);
   }
   LIVE_PIPE_ROWS = null;
   renderFilterBar();
@@ -3254,6 +3292,16 @@ function renderGlobalFilterBar(){
       const act = (y===_latest) ? !YEAR_VIEW : (YEAR_VIEW===y);
       html+='<button type="button" class="gf-acc gf-yr'+(act?' active':'')+'" onclick="setYearView('+y+')" title="'+(y===_latest?'Lopend jaar (standaard)':'Hele dashboard naar heel '+y)+'">'+y+(y===_latest?'<small>lopend jaar</small>':'')+'</button>';
     });
+    html+='</span><span class="gf-sep"></span>';
+  }
+  // Maandknoppen (samen met het jaar; alleen een maand = die maand van het lopende jaar). Maanden zonder orders in het jaar zijn uitgeschakeld.
+  if(_ys.length){
+    const _ey = effYear(), _has = monthsWithData(_ey), _mn = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+    html+='<span class="gf-lbl">Maand</span><span class="gf-acc-group gf-months">';
+    for(let m=1;m<=12;m++){
+      const on = _has.has(m);
+      html+='<button type="button" class="gf-acc gf-mo'+(MONTH_VIEW===m?' active':'')+'"'+(on?'':' disabled')+' onclick="setMonthView('+m+')" title="'+(on?(MONTHS_FULL[m-1]+' '+_ey+(MONTH_VIEW===m?' (klik om te wissen)':'')):('Geen orders in '+MONTHS_FULL[m-1].toLowerCase()+' '+_ey))+'">'+_mn[m-1]+'</button>';
+    }
     html+='</span><span class="gf-sep"></span>';
   }
   html+='<span class="gf-chips">';
@@ -3463,14 +3511,15 @@ function processExcelData(rows, fileName){
   const allYears = Array.from(new Set(cleaned.map(r=>r.year))).sort((a,b)=>b-a);
   // Jaar-weergave (YEAR_VIEW): rijen zijn dan al tot en met dat jaar afgekapt, dus currYear = dat jaar.
   // Een afgesloten jaar is volledig → cutoff 12 (geen YTD-afkapping, geen prognose-maanden).
-  const closedView = !!(typeof YEAR_VIEW!=='undefined' && YEAR_VIEW);
-  const currYear = closedView ? YEAR_VIEW : (allYears.length ? allYears[0] : new Date().getFullYear());
+  const closedView = !!(typeof CLOSED_YEAR!=='undefined' && CLOSED_YEAR);
+  const currYear = closedView ? CLOSED_YEAR : (allYears.length ? allYears[0] : new Date().getFullYear());
   const prevYear = currYear-1, prevPrevYear = currYear-2;
   // Let op: bij een LEGE (gefilterde) subset is deze lijst leeg → Math.max([]) = -Infinity.
   // Dat maakte DATA.ytd_month = -Infinity en liet een while-lus elders eeuwig draaien (freeze).
   const _curMonths = cleaned.filter(r=>r.year===currYear).map(r=>r.month);
-  const cutoff = closedView ? 12 : (_curMonths.length ? Math.max.apply(null, _curMonths) : (new Date().getMonth()+1));
-  DATA.view_closed = closedView; DATA.view_year = closedView ? currYear : null;
+  const _mv = (typeof MONTH_VIEW!=='undefined' && MONTH_VIEW) ? MONTH_VIEW : 0;   // maandkeuze: alleen die maand
+  const cutoff = _mv ? _mv : (closedView ? 12 : (_curMonths.length ? Math.max.apply(null, _curMonths) : (new Date().getMonth()+1)));
+  DATA.view_closed = closedView; DATA.view_year = closedView ? currYear : null; DATA.view_month = _mv || null;
   function yearStats(yr, ytd){
     let d = cleaned.filter(r=>r.year===yr);
     if(ytd) d = d.filter(r=>r.month<=ytd);
@@ -6362,7 +6411,11 @@ function ssCloseScreen(){
 }
 function ssSetup(){
   const bs = document.getElementById('rcSigBtn'); if(bs) bs.addEventListener('click', ssOpenScreen);
-  const bo = document.getElementById('rcOmzetBtn'); if(bo) bo.addEventListener('click', function(){ if(typeof msOpenScreen === 'function') msOpenScreen(); });
+  const bo = document.getElementById('rcOmzetBtn'); if(bo) bo.addEventListener('click', function(){
+    // het omzetscherm is altijd de lopende maand: staat het dashboard op een afgesloten jaar of voorbije maand, dan eerst terug naar live
+    try{ if(DATA.view_closed){ YEAR_VIEW = null; MONTH_VIEW = null; reapplyFilters(); renderGlobalFilterBar(); } }catch(e){}
+    if(typeof msOpenScreen === 'function') msOpenScreen();
+  });
   const c = document.getElementById('ssClose'); if(c) c.addEventListener('click', ssCloseScreen);
   const sb = document.getElementById('ssSound'); if(sb) sb.addEventListener('click', ssSoundClick);
   const ch = document.getElementById('ssChips'); if(ch) ch.addEventListener('click', function(e){ const t = e.target.closest && e.target.closest('[data-f]'); if(t) RCSignals.setFilter(t.getAttribute('data-f')); });
