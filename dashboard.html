@@ -491,6 +491,8 @@
   .ss-sg .l1{display:flex;align-items:center;gap:14px;height:42px;font-size:31px;white-space:nowrap;overflow:hidden}
   .ss-sg .l1 b{font-weight:800;color:#fff}
   .ss-sg .wt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .ss-sg .ol{cursor:pointer;border-bottom:1px dotted rgba(255,255,255,.5)}
+  .ss-sg .ol:hover{border-bottom-style:solid}
   .ss-sg .dot{width:16px;height:16px;border-radius:50%;flex:none;background:var(--c)}
   .ss-sg .role{flex:none;font-size:15px;font-weight:800;letter-spacing:.1em;padding:3px 11px;border-radius:6px;border:1px solid rgba(255,255,255,.34);color:#C7D3E0}
   .ss-sg .st{flex:none;font-size:15px;font-weight:700;padding:3px 12px;border-radius:999px}
@@ -5946,13 +5948,16 @@ const RCSignals = (function(){
   const RE_DELIVERY = /^(New order|Confirmed|Production|On hold|Backorder)/i;
   const RE_HOLD = /^(On hold|Backorder)/i;
   const RE_CLOSED = /^(Finished|Checked & Finished|Dispatch|Invoice pending|Order finished|Cancelled|\[Q\]\s*Closed)/i;
+  const OPEN_STATUS = ['New order','Confirmed @','On hold - Verkoop','Production','On hold - WVB','On hold - Productie','Backorder','On shelf','Ready for pick-up @','Ready for Shipment'];   // zelfde lijst als het productiedashboard
+  const RE_PRODUCTION = /^Production/i;
   const RE_NOTREADY = /^(New|Confirmed|In Production|Printing)$/i;
+  const RE_PART_DONE = /^(Checked & Finished|Finished|Reeds verzonden|Invoice pending|To invoicing|Order finished|Completed|Cancelled|\*+\s*ADMINISTRATIE)/i;   // part is klaar of weg: telt niet mee voor de deadline (Dispatch telt, net als in het productiedashboard, nog als open)
   const RE_REPRINT = /^(Reprint|Partly reprint|Full reprint|\[Q\]\s*Afgekeurd|\[MANO\]\s*Afgekeurd)$/i;
   const RE_SYSTEM = /STATUS_CHANGED|DEADLINE_CHANGED|ITEMS_STATE_CHANGE|PDF_GENERATED/i;
   const RE_CONTACT = /MESSAGE|MAIL|NOTE|COMMENT|CHAT/i;
 
   const S = {items:[], seen:{}, resolved:[], baseline:true, ok:null, err:null, srcErr:[], nextAt:0, running:false, page:0,
-             started:false, noToken:false, test:null, seenDay:'', stats:{open:0, late:0, soon:0}, types:{}, actCache:{}, partCache:{}, psMap:null, lastMs:0};
+             started:false, noToken:false, test:null, seenDay:'', stats:{open:0, late:0, soon:0}, types:{}, actCache:{}, partCache:{}, buildCache:{}, psMap:null, lastMs:0};
   let pageTimer = null, expTimer = null;
   // Nieuw = vandaag voor het eerst gezien. De lijst "gezien" wordt per dag bewaard (localStorage), zodat een nieuw signaal de hele dag
   // geel blijft knipperen, ook als het dashboard tussendoor opnieuw wordt geopend.
@@ -6034,9 +6039,24 @@ const RCSignals = (function(){
       const rows = rowsOf(await get('/management-service/api/v1/ticket/projects?'+common+'&offset='+off));
       all = all.concat(rows); if(rows.length < 200) break;
     }
+    // Open orders OUDER dan de 6 weken erbij (zoals het productiedashboard: serverkant filteren op de open order-statussen, zonder datumgrens),
+    // anders valt een order die al maanden op hold of backorder staat buiten beeld.
+    try{
+      const wl = OPEN_STATUS.map(function(x){ return 'search.ticketStatusName[]='+encodeURIComponent(x); }).join('&');
+      const wide = 'from.orderCreatedAt='+encodeURIComponent('"2018-01-01T00:00:00.000Z"')+'&to.orderCreatedAt='+encodeURIComponent('"2030-01-01T00:00:00.000Z"');
+      const c2 = 'limit=200&sort.by=projectId&sort.direction=desc&total=-1&temporaryTotal=0&maxPage=0&isTotalLoaded=false&isTotalLoading=false&stateFilters=%7B%7D&timezone=2&search.filter=&condition.ticketStatusName=eq&'+wl+'&'+wide;
+      const have = {}; all.forEach(function(p){ have[String(p.ticketId || p.id)] = 1; });
+      for(let off=0; off<2000; off+=200){
+        const rows = rowsOf(await get('/management-service/api/v1/ticket/projects?'+c2+'&offset='+off));
+        rows.forEach(function(p){ const k = String(p.ticketId || p.id); if(!have[k]){ have[k] = 1; all.push(p); } });
+        if(rows.length < 200) break;
+      }
+    }catch(e){ if(e && e.auth) throw e; }   // lukt dit niet: de lijst van de laatste 6 weken is er al
     return all.map(function(p){
       const dl = p.minShippingDeadline ? new Date(p.minShippingDeadline) : null;
-      return {id:p.ticketId || p.id, comm:p.communicationId, no:p.customProjectId || p.projectId || ('#'+(p.ticketId||'?')),
+      // no = het ORDER-nummer (projectId). customProjectId is een vrij veld ("Special", een Tax ID, ...) en is dus niet het ordernummer.
+      return {id:p.ticketId || p.id, comm:p.communicationId, pid:String(p.projectId || ''), no:p.projectId || p.customProjectId || ('#'+(p.ticketId||'?')),
+        created:p.orderCreatedAt ? new Date(p.orderCreatedAt) : null, lastAct:p.ticketLastCommunicationActivityDate ? new Date(p.ticketLastCommunicationActivityDate) : null,
         company:p.companyName || p.customerFullName || 'Onbekende klant', status:String(p.ticketStatusName || ''), hex:String(p.ticketStatusHex || ''),
         dl:(dl && !isNaN(dl)) ? dl : null, dlDay:(dl && !isNaN(dl)) ? ymd(dl) : '',
         upd:p.updatedAt ? new Date(p.updatedAt) : null, unans:!!p.hasUnansweredMessages, unansN:p.unansweredMessagesQuantity || 0,
@@ -6057,25 +6077,50 @@ const RCSignals = (function(){
     });
   }
   async function activity(o){
-    const k = String(o.comm), c = S.actCache[k], u = o.upd ? o.upd.getTime() : 0;
+    // sleutel = laatste wijziging of laatste bericht (een nieuw bericht zet updatedAt van de order niet altijd om)
+    const k = String(o.comm), c = S.actCache[k], u = Math.max(o.upd ? o.upd.getTime() : 0, o.lastAct && !isNaN(o.lastAct) ? o.lastAct.getTime() : 0);
     if(c && c.u === u) return c.ev;
     const ev = parseAct(await get('/communication-service/api/v1/communication/'+o.comm+'/activity'));
     S.actCache[k] = {u:u, ev:ev}; return ev;
   }
-  function partName(p){
-    const n = p.ticketPartStatusName || p.partStatusName || p.statusName || (p.status && p.status.name) || (p.ticketPartStatus && p.ticketPartStatus.name);
-    if(n) return String(n);
-    const id = p.ticketPartStatusId != null ? p.ticketPartStatusId : p.statusId;
-    return (id != null && S.psMap && S.psMap[id]) ? S.psMap[id] : '';
+  // Parts van één order uit het lichte endpoint ticket-model/project (zelfde bron als het productiedashboard): per part de status en de
+  // verzenddeadline. RC-regel (zoals het productiedashboard): de verzenddatum van een order = de LAATSTE deadline van de parts die nog NIET
+  // klaar zijn; een afgerond part ("Checked & Finished" e.d.) telt niet meer mee. Een order zonder open parts heeft geen deadline (geen signaal).
+  // Bewust zonder cache: de status van een part zet 'updatedAt' van de order niet altijd om.
+  async function partInfo(o){
+    if(!o.pid) return null;
+    const from = new Date((o.created && !isNaN(o.created) ? o.created.getTime() : Date.now() - DAYS_BACK*864e5) - 864e5);
+    const q = 'limit=200&offset=0&sort.direction=desc&sort.by=orderCreatedAt&timezone=2&stateFilters=%7B%7D&search.filter='+encodeURIComponent(o.pid)+'&from.orderCreatedAt='+encodeURIComponent('"'+from.toISOString()+'"');
+    const rows = rowsOf(await get('/management-service/api/v1/ticket-model/project?'+q)).filter(function(r){ return String(r.projectId) === o.pid; });
+    if(!rows.length) return null;
+    let notReady = 0, dl = null, nb = 0, nbDl = null;
+    rows.forEach(function(r){
+      const nm = String(r.ticketPartStatusName || (S.psMap && S.psMap[r.ticketPartStatusId]) || '').trim();
+      if(RE_NOTREADY.test(nm)) notReady++;
+      // part staat op In Production maar zit in geen enkele build: nog niet ingepland
+      if(/^In Production$/i.test(nm) && !(Array.isArray(r.customBuildIds) && r.customBuildIds.length)){
+        nb++; if(r.shippingDeadline){ const d2 = new Date(r.shippingDeadline); if(!isNaN(d2) && (!nbDl || d2 < nbDl)) nbDl = d2; }
+      }
+      if(r.shippingDeadline && !RE_PART_DONE.test(nm)){ const d = new Date(r.shippingDeadline); if(!isNaN(d) && (!dl || d > dl)) dl = d; }   // RC-regel: laatste deadline van de nog niet afgeronde parts
+    });
+    return {total:rows.length, notReady:notReady, dl:dl, dlDay:dl ? ymd(dl) : '', nb:nb, nbDay:nbDl ? ymd(nbDl) : ''};
   }
-  async function parts(o){
-    const k = String(o.id), c = S.partCache[k], u = o.upd ? o.upd.getTime() : 0;
-    if(c && c.u === u) return c.v;
-    const rows = rowsOf(await get('/management-service/api/v1/ticket/'+o.id+'/model'));
-    const names = rows.map(partName);
-    const known = names.filter(Boolean).length;
-    const v = known ? {total:rows.length, notReady:names.filter(function(n){ return RE_NOTREADY.test(n.trim()); }).length} : null;
-    S.partCache[k] = {u:u, v:v}; return v;
+  // Welke orders zaten in een build? Zoeken op het build-ID in ticket-model/project (customBuildIds per part). 30 minuten bewaard.
+  async function buildOrders(b){
+    if(!b.cid) return null;
+    const c = S.buildCache[b.cid]; if(c && Date.now() - c.at < 30*60000) return c.v;
+    const from = new Date(Date.now() - 120*864e5).toISOString();
+    const q = 'limit=200&offset=0&sort.direction=desc&sort.by=orderCreatedAt&timezone=2&stateFilters=%7B%7D&search.filter='+encodeURIComponent(b.cid)+'&from.orderCreatedAt='+encodeURIComponent('"'+from+'"');
+    const rows = rowsOf(await get('/management-service/api/v1/ticket-model/project?'+q)).filter(function(r){ return Array.isArray(r.customBuildIds) && r.customBuildIds.indexOf(b.cid) >= 0; });
+    const m = {};
+    rows.forEach(function(r){
+      const pid = String(r.projectId || ''); if(!pid) return;
+      const d = r.shippingDeadline ? ymd(new Date(r.shippingDeadline)) : '';
+      const e = m[pid] || (m[pid] = {no:pid, tid:r.ticketId, dlDay:''});
+      if(d && (!e.dlDay || d < e.dlDay)) e.dlDay = d;
+    });
+    const v = Object.keys(m).map(function(k){ return m[k]; }).sort(function(x, y){ return (x.dlDay || '9999') < (y.dlDay || '9999') ? -1 : 1; });
+    S.buildCache[b.cid] = {at:Date.now(), v:v}; return v;
   }
   async function fetchBuilds(){
     const from = new Date(Date.now() - 36*3600*1000).toISOString();
@@ -6087,12 +6132,13 @@ const RCSignals = (function(){
       const st = (b.buildStatus && b.buildStatus.name) || (typeof b.buildStatus === 'string' ? b.buildStatus : '') || b.state || '';
       const mat = b.material && typeof b.material === 'object' ? b.material.name : b.material;
       return {id:String(b.id || b.buildId || b.name), name:String(b.name || ''), status:String(st), machine:b.machine || b.machineName,
-        material:mat ? String(mat) : '', end:new Date(b.scheduleEnd || b.updatedAt || b.scheduleStart || 0)};
+        cid:String(b.customId || ''), material:mat ? String(mat) : '', end:new Date(b.scheduleEnd || b.updatedAt || b.scheduleStart || 0)};
     });
   }
 
   // ---------- signalen berekenen ----------
   function item(o){ o.ts = o.ts || 0; return o; }
+  function olink(no, tid){ return '<b'+(tid ? ' class="ol" data-tid="'+esc(tid)+'" title="Open deze order in AMFG"' : '')+'>'+esc(no)+'</b>'; }   // aanklikbaar ordernummer
   function late(n){ return n+(n === 1 ? ' werkdag' : ' werkdagen'); }
   function holdLen(h){ if(h < 1) return 'net'; const d = h/8.5; if(d < 1) return Math.round(h)+' werkuur'; const n = Math.max(1, Math.round(d)); return n+(n === 1 ? ' dag' : ' dagen'); }
   function holdRole(st){ return /verkoop/i.test(st) ? 'VERKOOP' : /wvb/i.test(st) ? 'WVB' : 'PRODUCTIE'; }
@@ -6104,6 +6150,14 @@ const RCSignals = (function(){
     const open = orders.filter(function(o){ return RE_DELIVERY.test(o.status) && !RE_CLOSED.test(o.status); });
     S.stats = {open:open.length, late:0, soon:0};
     try{ await loadPartStatus(); }catch(e){ if(e && e.auth) throw e; failed.push('Q2'); }
+
+    // Voorselectie op de vroegste part-deadline uit de lijst (orders met een deadline na morgen kunnen niet te laat zijn), daarna per order
+    // verfijnen op de parts die nog niet klaar zijn: de deadline van een order is de vroegste deadline van de nog niet afgeronde parts.
+    const cand = open.filter(function(o){ return RE_HOLD.test(o.status) || RE_PRODUCTION.test(o.status) || (o.dlDay && o.dlDay <= tomorrow); }).slice(0, 160);   // Production-orders ook: voor 'part zonder build'
+    const pr = await pool(cand, 6, function(o){ return partInfo(o); });
+    let pOk = 0;
+    cand.forEach(function(o, i){ const pi = pr[i]; if(!pi) return; pOk++; o.pi = pi; o.dl = pi.dl; o.dlDay = pi.dlDay; });
+    if(cand.length && !pOk){ failed.push('L1'); failed.push('L2'); }   // parts niet te lezen: geen oordeel over te laat, bestaande signalen blijven staan
 
     const lateO = open.filter(function(o){ return o.dlDay && o.dlDay < today && !RE_HOLD.test(o.status); });
     const soonO = open.filter(function(o){ return o.dlDay && (o.dlDay === today || o.dlDay === tomorrow) && !RE_HOLD.test(o.status); });
@@ -6119,16 +6173,10 @@ const RCSignals = (function(){
     actList.forEach(function(o, i){ if(ar[i]) acts[o.comm] = ar[i]; else actOk = false; });
     if(!actOk) failed.push('activiteit');
 
-    // parts: te late orders en orders met deadline vandaag of morgen. Maximaal 40 per ronde.
-    const pl = lateO.concat(soonO).slice(0, 40), pmap = {};
-    const pr = await pool(pl, 6, function(o){ return parts(o); });
-    pl.forEach(function(o, i){ pmap[o.id] = pr[i]; });
-    if(pl.length && pr.every(function(x){ return !x; })) failed.push('L2');
-
     // L1: te laat
-    lateO.forEach(function(o){
+    if(failed.indexOf('L1') < 0) lateO.forEach(function(o){
       const n = wdDiff(o.dlDay, today); if(n < 1) return;
-      const ev = acts[o.comm], p = pmap[o.id];
+      const ev = acts[o.comm], p = o.pi;
       let contact = '', cdone = false;
       if(ev){
         const from = dayDate(o.dlDay); from.setHours(0,0,0,0);
@@ -6136,19 +6184,19 @@ const RCSignals = (function(){
         if(c){ contact = 'Contact vastgelegd '+whenTxt(c.at); cdone = true; } else contact = 'Klantcontact: nog niet gevonden';
       }
       out.push(item({key:'L1|'+o.no, code:'L1', sev:'r', role:'VERKOOP', order:o.no, ts:o.dl.getTime(),
-        what:'<b>'+esc(o.no)+'</b> '+esc(o.company)+' is '+late(n)+' te laat',
+        what:olink(o.no, o.id)+' '+esc(o.company)+' is '+late(n)+' te laat',
         why:'deadline '+dayTxt(o.dlDay)+(p ? ' · '+p.notReady+' van '+p.total+' parts nog niet klaar' : ''), contact:contact,
         adv:cdone ? 'Staat er een nieuwe leverdatum bij de klant?' : 'Is de klant al gebeld? Zo niet: bel vandaag en noem een nieuwe datum', ag:'sinds '+dayTxt(o.dlDay)}));
     });
-    codesDone.L1 = true;
+    if(failed.indexOf('L1') < 0) codesDone.L1 = true;
 
     // L2: deadline vandaag of volgende werkdag en nog niet ver genoeg
     if(failed.indexOf('L2') < 0){
       soonO.forEach(function(o){
-        const p = pmap[o.id]; if(!p || !p.notReady) return;
+        const p = o.pi; if(!p || !p.notReady) return;
         const t = o.dlDay === today;
         out.push(item({key:'L2|'+o.no, code:'L2', sev:t ? 'r' : 'o', role:'PRODUCTIE', order:o.no, ts:new Date(today+'T00:00:00').getTime(),
-          what:'<b>'+esc(o.no)+'</b> '+esc(o.company)+' heeft deadline '+(t ? 'vandaag' : dayTxt(o.dlDay)),
+          what:olink(o.no, o.id)+' '+esc(o.company)+' heeft deadline '+(t ? 'vandaag' : dayTxt(o.dlDay)),
           why:p.notReady+' van '+p.total+' parts nog niet klaar', contact:'', adv:'Kan dit met voorrang mee in de eerstvolgende build?', ag:t ? 'vandaag' : 'morgen'}));
       });
       codesDone.L2 = true;
@@ -6165,7 +6213,7 @@ const RCSignals = (function(){
         const n = Object.keys(ids).length, last = hits.sort(function(a, b){ return b.at - a.at; })[0];
         const dd = o.dlDay ? wdDiff(today, o.dlDay) : 9;
         out.push(item({key:'Q2|'+o.no+'|'+n, code:'Q2', sev:dd <= 1 ? 'r' : 'o', role:'PRODUCTIE', order:o.no, ts:last.at.getTime(),
-          what:'<b>'+esc(o.no)+'</b> '+esc(o.company)+': '+n+(n === 1 ? ' part' : ' parts')+' naar reprint of afkeur',
+          what:olink(o.no, o.id)+' '+esc(o.company)+': '+n+(n === 1 ? ' part' : ' parts')+' naar reprint of afkeur',
           why:(o.dlDay ? 'deadline '+dayTxt(o.dlDay) : 'geen deadline')+' · gemeld '+whenTxt(last.at), contact:'',
           adv:'Reprint plannen en verkoop laten beslissen: deellevering of later?', ag:whenTxt(last.at)}));
       });
@@ -6180,10 +6228,22 @@ const RCSignals = (function(){
       if(!(h > HOLD_HOURS || dd <= HOLD_DL_WD)) return;
       const bo = /^Backorder/i.test(o.status), lbl = bo ? 'backorder' : o.status.replace(/^On hold\s*-\s*/i,'');
       out.push(item({key:'W2|'+o.no+'|'+o.status, code:'W2', sev:dd <= 1 ? 'r' : 'o', role:holdRole(o.status), order:o.no, ts:since.getTime(),
-        what:'<b>'+esc(o.no)+'</b> '+(bo ? 'staat op backorder' : (h < 1 ? 'is net op hold gezet' : 'staat '+holdLen(h)+' op hold'))+(bo ? '' : ' ('+esc(lbl)+')'),
+        what:olink(o.no, o.id)+' '+(bo ? 'staat op backorder' : (h < 1 ? 'is net op hold gezet' : 'staat '+holdLen(h)+' op hold'))+(bo ? '' : ' ('+esc(lbl)+')'),
         why:o.dlDay ? 'deadline '+dayTxt(o.dlDay) : 'geen deadline ingevuld', contact:'', adv:'Wie lost dit op?', ag:holdLen(h) === 'net' ? 'net' : holdLen(h)}));
     });
     codesDone.W2 = true;
+
+    // W1: parts op In Production zonder build (nog niet ingepland) terwijl de deadline dichtbij komt
+    if(failed.indexOf('L2') < 0){
+      open.forEach(function(o){
+        const p = o.pi; if(!p || !p.nb || !p.nbDay || RE_HOLD.test(o.status)) return;
+        const dd = wdDiff(today, p.nbDay); if(dd > HOLD_DL_WD) return;
+        out.push(item({key:'W1|'+o.no, code:'W1', sev:dd <= 1 ? 'r' : 'o', role:'WVB', order:o.no, ts:0,
+          what:olink(o.no, o.id)+' '+esc(o.company)+': '+p.nb+(p.nb === 1 ? ' part' : ' parts')+' zonder build',
+          why:'staat op In Production maar zit in geen build · deadline '+dayTxt(p.nbDay), contact:'', adv:'Inplannen in een build', ag:'deadline '+dayTxt(p.nbDay)}));
+      });
+      codesDone.W1 = true;
+    }
 
     // V1: klant wacht op antwoord
     orders.forEach(function(o){
@@ -6191,19 +6251,25 @@ const RCSignals = (function(){
       const h = workHours(o.unansAt, now); if(h < MSG_ORANGE_H) return;
       out.push(item({key:'V1|'+o.no, code:'V1', sev:h >= 8.5 ? 'r' : 'o', role:'VERKOOP', order:o.no, ts:o.unansAt.getTime(),
         what:'<b>'+esc(o.company)+'</b> wacht sinds '+whenTxt(o.unansAt)+' op antwoord'+(o.unansN > 1 ? ' ('+o.unansN+' berichten)' : ''),
-        why:esc(o.no)+' · '+esc(o.status), contact:'', adv:'Even reageren, ook een korte tussenstand helpt', ag:whenTxt(o.unansAt)}));
+        why:olink(o.no, o.id)+' · '+esc(o.status), contact:'', adv:'Even reageren, ook een korte tussenstand helpt', ag:whenTxt(o.unansAt)}));
     });
     codesDone.V1 = true;
 
     // Q1: mislukte build in de laatste 24 uur
     try{
       const bl = await fetchBuilds();
-      bl.filter(function(b){ return /fail/i.test(b.status) && b.end > 0 && now - b.end < 24*3600*1000; }).forEach(function(b){
+      const fl = bl.filter(function(b){ return /fail/i.test(b.status) && b.end > 0 && now - b.end < 24*3600*1000; }).slice(0, 4);
+      for(const b of fl){
+        let bo = null; try{ bo = await buildOrders(b); }catch(e2){ if(e2 && e2.auth) throw e2; }
+        let why = 'gepland tot '+whenTxt(b.end)+(b.material ? ' · '+esc(b.material) : ''), adv = 'Welke orders zaten erin en halen die hun deadline nog?';
+        if(bo && bo.length){
+          const f = bo[0];
+          why += ' · '+bo.length+(bo.length === 1 ? ' order' : ' orders')+', vroegste deadline '+olink(f.no, f.tid)+(f.dlDay ? ' ('+dayTxt(f.dlDay)+')' : '');
+          adv = 'Reprint plannen, begin met '+f.no+(bo.length > 1 ? ' en kijk naar de '+(bo.length-1)+' andere' : '');
+        }
         out.push(item({key:'Q1|'+b.id, code:'Q1', sev:'r', role:'PRODUCTIE', order:'', ts:b.end.getTime(),
-          what:'<b>'+esc(/^build/i.test(b.name) ? b.name : 'Build '+b.name)+'</b> op '+esc(mach(b.machine))+' is mislukt',
-          why:'gepland tot '+whenTxt(b.end)+(b.material ? ' · '+esc(b.material) : ''), contact:'',
-          adv:'Welke orders zaten erin en halen die hun deadline nog?', ag:whenTxt(b.end)}));
-      });
+          what:'<b>'+esc(/^build/i.test(b.name) ? b.name : 'Build '+b.name)+'</b> op '+esc(mach(b.machine))+' is mislukt', why:why, contact:'', adv:adv, ag:whenTxt(b.end)}));
+      }
       codesDone.Q1 = true;
     }catch(e){ if(e && e.auth) throw e; failed.push('Q1'); }
 
@@ -6255,6 +6321,14 @@ const RCSignals = (function(){
     if(red) vkPlayAlert('r'); else if(org) vkPlayAlert('o');   // blauw (ter info) blijft stil
   }
   function tick(){ if(S.started && !S.running && Date.now() >= S.nextAt) round(); }
+  // klik op een ordernummer: de order openen in AMFG (nieuw tabblad, via parent zodat het tabblad de iframe-sandbox niet erft)
+  document.addEventListener('click', function(e){
+    const t = e.target && e.target.closest ? e.target.closest('.ol') : null; if(!t) return;
+    const id = t.getAttribute('data-tid'); if(!id) return;
+    e.preventDefault(); e.stopPropagation();
+    let base = 'https://console.amfg.ai'; try{ if(parent && parent.location && parent.location.origin) base = parent.location.origin; }catch(x){}
+    try{ (parent && parent.open ? parent : window).open(base+'/part-preparation/ticket/'+encodeURIComponent(id), '_blank'); }catch(x2){}
+  }, true);
   function start(){
     if(S.started) return; S.started = true;
     let tok = null; try{ tok = localStorage.getItem('accessToken'); }catch(e){}
